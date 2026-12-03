@@ -1,0 +1,200 @@
+<title>사진 AI 학습 전후</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+/* 레이아웃: 한 줄기 세로 흐름. 각 사례는 '학습 전' 줄과 '지금' 줄을 위아래로 붙여 같은 눈높이에서 비교한다 */
+:root {
+  --bg: #f6f8fb; --panel: #ffffff; --fg: #18202b; --muted: #5d6877; --line: #dde3ea;
+  --before: #7f8998; --after: #1f7fe0; --after-soft: #e3f0fd; --good: #13845b; --bad: #b8433a;
+  --s1: #c9d0d9; --s2: #8e99a8; --track: #edf1f5;
+  --display: "Jua", "Gowun Dodum", system-ui, sans-serif;
+  --body: "Gowun Dodum", "IBM Plex Sans KR", system-ui, sans-serif;
+  --data: "IBM Plex Sans KR", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11161d; --panel: #18202a; --fg: #e8edf3; --muted: #9aa6b4; --line: #2a3441;
+  --before: #8692a2; --after: #5aa9f5; --after-soft: #17314a; --good: #45c08c; --bad: #e07a70;
+  --s1: #3a4553; --s2: #6b7787; --track: #222b36; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11161d; --panel: #18202a; --fg: #e8edf3; --muted: #9aa6b4; --line: #2a3441;
+  --before: #8692a2; --after: #5aa9f5; --after-soft: #17314a; --good: #45c08c; --bad: #e07a70;
+  --s1: #3a4553; --s2: #6b7787; --track: #222b36; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.6 }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 56px }
+h1, h2 { font-family: var(--display); font-weight: 400; text-wrap: balance; margin: 0; letter-spacing: -0.01em }
+h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.2 }
+h2 { font-size: clamp(22px, 3.2vw, 30px) }
+p { margin: 0; max-width: 65ch }
+.eyebrow { font-family: var(--data); font-size: 13px; letter-spacing: .06em; color: var(--muted) }
+.lead { color: var(--muted); font-size: 17px }
+header { display: flex; flex-direction: column; gap: 14px }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 10px }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 6px }
+.stat .k { color: var(--muted); font-size: 14px }
+.stat .v { font-family: var(--data); font-variant-numeric: tabular-nums; font-size: 30px; font-weight: 600; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap }
+.stat .v .from { color: var(--before); font-weight: 400; font-size: 22px }
+.stat .v .arrow { color: var(--muted); font-size: 18px; font-weight: 400 }
+.stat .v .to { color: var(--after) }
+.stat .note { color: var(--muted); font-size: 13px; font-family: var(--data) }
+section { display: flex; flex-direction: column; gap: 18px }
+.sechead { display: flex; flex-direction: column; gap: 8px }
+.cards { display: flex; flex-direction: column; gap: 18px }
+.qcard { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px }
+.qcard .q { font-family: var(--display); font-size: 22px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap }
+.qcard .q .tag { font-family: var(--data); font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px }
+.row { display: grid; grid-template-columns: 56px 1fr; gap: 10px; align-items: center }
+.row .lab { font-family: var(--data); font-size: 13px; font-weight: 600; text-align: right }
+.row.b .lab { color: var(--before) }
+.row.a .lab { color: var(--after) }
+.strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; min-width: 0 }
+.strip img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block }
+.row.a { background: var(--after-soft); border-radius: 10px; padding: 6px 6px 6px 0 }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column }
+.tile img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block }
+.tile .body { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px }
+.tile .qq { font-family: var(--display); font-size: 18px; line-height: 1.3 }
+.rk { font-family: var(--data); font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 8px }
+.rk .b { color: var(--before); font-size: 16px }
+.rk .a { color: var(--after); font-size: 24px; font-weight: 600 }
+.rk .ar { color: var(--muted) }
+.pred { font-family: var(--data); font-size: 14px; display: flex; justify-content: space-between; gap: 8px }
+.pred .who { color: var(--muted) }
+.pred.b .what { color: var(--bad) }
+.pred.a .what { color: var(--good); font-weight: 600 }
+.foot { border-top: 1px solid var(--line); padding-top: 20px; display: flex; flex-direction: column; gap: 10px; color: var(--muted); font-size: 14px }
+.foot b { color: var(--fg); font-weight: 600; font-family: var(--data); margin-right: 6px }
+.tbl { overflow-x: auto }
+table { border-collapse: collapse; font-family: var(--data); font-variant-numeric: tabular-nums; font-size: 14px }
+th, td { border-bottom: 1px solid var(--line); padding: 6px 12px; text-align: right; white-space: nowrap }
+th { color: var(--muted); font-weight: 400 }
+th:first-child, td:first-child { text-align: left }
+td.hit { color: var(--after); font-weight: 600 }
+td.big { color: var(--bad); font-weight: 600 }
+.cms { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px }
+.cm { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0 }
+.cm h3 { margin: 0; font-family: var(--data); font-size: 15px; font-weight: 600 }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; font-family: var(--data); font-size: 13px; color: var(--muted) }
+.legend span { display: inline-flex; align-items: center; gap: 6px }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block }
+.s1 { background: var(--s1) } .s2 { background: var(--s2) } .s3 { background: var(--after) }
+.bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px }
+.bset { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0 }
+.bset .t { font-family: var(--data); font-weight: 600; font-size: 15px }
+.bset .t small { font-weight: 400; color: var(--muted); margin-left: 6px }
+.bar { display: grid; grid-template-columns: 1fr 52px; gap: 8px; align-items: center }
+.bar .track { height: 14px; background: var(--track); border-radius: 0 4px 4px 0; overflow: hidden }
+.bar .fill { height: 100%; border-radius: 0 4px 4px 0 }
+.bar .val { font-family: var(--data); font-variant-numeric: tabular-nums; font-size: 14px; text-align: right }
+.bar.k3 .val { color: var(--after); font-weight: 600 }
+.exh { margin: 8px 0 0; font-family: var(--data); font-size: 16px; font-weight: 600 }
+.grid.small { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px }
+.steps { font-family: var(--data); font-size: 13px; display: flex; flex-direction: column; gap: 2px }
+.steps div { display: flex; justify-content: space-between; gap: 6px }
+.steps .who { color: var(--muted) }
+.steps .ok { color: var(--good); font-weight: 600 } .steps .no { color: var(--bad) }
+@media (max-width: 560px) {
+  .strip { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .row { grid-template-columns: 1fr }
+  .row .lab { text-align: left }
+  .row.a { padding: 6px }
+}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">어디로그 · 폰 안 사진 AI · 평가 사진 <span class="nn"></span>장</div>
+  <h1>같은 사진, 학습 전과 지금</h1>
+  <p class="lead">학습에 쓰지 않은 같은 평가 사진을 두 모델에 넣었습니다. 학습 전은 원본 SigLIP2 모델에 주제 문장을 붙인 서비스 첫 버전 방식이고, 지금은 우리가 학습해 폰용으로 줄인 최종 모델입니다.</p>
+  <div class="stats" id="stats"></div>
+</header>
+
+<section>
+  <div class="sechead">
+    <h2>검색어를 쳐 보면</h2>
+    <p class="lead">한국어로 검색했을 때 위에서부터 나온 사진 6장입니다. 학습 전 모델은 한국어 글자가 보이는 간판과 메뉴판을 자주 가져왔습니다. 지금은 문장의 뜻에 맞는 장면을 찾습니다.</p>
+  </div>
+  <div class="cards" id="free"></div>
+</section>
+
+<section>
+  <div class="sechead">
+    <h2>정답 사진은 몇 위였나</h2>
+    <p class="lead">사진마다 붙여 둔 짧은 설명으로 사진 <span class="nn"></span>장 중에서 찾게 했습니다. 학습 전에는 수십, 수백 번째에 있던 정답이 지금은 1위로 나옵니다.</p>
+  </div>
+  <div class="grid" id="rank"></div>
+</section>
+
+<section>
+  <div class="sechead">
+    <h2>주제를 다시 본 사진</h2>
+    <p class="lead">풍경, 음식, 사람, 기타 중 하나를 고르게 했습니다. 학습 전에는 틀렸고 지금은 맞히는 사진입니다. 퍼센트는 그 주제를 고를 때의 확신 정도입니다.</p>
+  </div>
+  <div class="grid" id="cl"></div>
+  <div class="cms" id="cms"></div>
+</section>
+
+<section>
+  <div class="sechead">
+    <h2>문장만 고칠 때와 학습했을 때</h2>
+    <p class="lead">학습 전에는 주제마다 영어 문장을 붙여 두고 사진과 가장 가까운 문장을 골랐습니다. 실내 사진이 풍경으로 가서 실내 문장을 더했더니, 이번에는 메뉴판 <span id="menuFood"></span>장이 음식으로 갔습니다. 문장을 고치면 한쪽이 나아지고 다른 쪽이 깨졌습니다. 사진으로 학습하자 둘 다 맞혔습니다.</p>
+  </div>
+  <div class="legend" aria-hidden="true">
+    <span><i class="sw s1"></i>첫 버전 문장</span><span><i class="sw s2"></i>고친 문장</span><span><i class="sw s3"></i>학습 후</span>
+  </div>
+  <div class="bars" id="stages"></div>
+  <h3 class="exh">메뉴판: 문장을 고치자 음식으로 갔다가, 학습 후 기타로</h3>
+  <div class="grid small" id="menuEx"></div>
+  <h3 class="exh">실내와 거리: 호텔방·박물관은 문장으로 고쳤고, 사람이 작게 보이는 거리는 학습 후에야 풍경으로</h3>
+  <div class="grid small" id="indoorEx"></div>
+</section>
+
+<div class="foot" id="foot"></div>
+</div>
+
+<script>
+const D = __DATA__;
+const T = ["풍경", "음식", "사람", "기타"];
+const $ = (id) => document.getElementById(id);
+const img = (b, alt) => `<img src="data:image/jpeg;base64,${b}" alt="${alt}" loading="lazy">`;
+const N = D.n.toLocaleString();
+document.querySelectorAll(".nn").forEach((e) => (e.textContent = N));
+const stat = (k, a, b, note) => `<div class="stat"><div class="k">${k}</div>
+  <div class="v"><span class="from">${a}%</span><span class="arrow">→</span><span class="to">${b}%</span></div><div class="note">${note}</div></div>`;
+$("stats").innerHTML =
+  stat("주제 분류 정확도", D.cls[0], D.cls[1], `틀리던 ${D.fixed}장을 맞히고, ${D.broke}장은 새로 틀림`) +
+  stat("문장 검색: 정답이 5위 안", D.r5[0], D.r5[1], `검색어 ${N}개 기준`) +
+  stat("문장 검색: 정답이 1위", D.r1[0], D.r1[1], `순위가 오른 검색어 ${D.up.toLocaleString()}개, 내린 검색어 ${D.down}개`);
+$("free").innerHTML = D.free.map((f) => `<div class="qcard">
+  <div class="q">“${f.q}”${f.easy ? '<span class="tag">원래도 잘 되던 쉬운 검색어</span>' : ""}</div>
+  <div class="row b"><div class="lab">학습 전</div><div class="strip">${f.b.map((x) => img(x, "학습 전 결과")).join("")}</div></div>
+  <div class="row a"><div class="lab">지금</div><div class="strip">${f.a.map((x) => img(x, "지금 결과")).join("")}</div></div></div>`).join("");
+$("rank").innerHTML = D.rank.map((r) => `<div class="tile">${img(r.img, r.q)}<div class="body">
+  <div class="qq">“${r.q}”</div><div class="rk"><span class="b">${r.b}위</span><span class="ar">→</span><span class="a">${r.a}위</span></div></div></div>`).join("");
+$("cl").innerHTML = D.cl.map((c) => `<div class="tile">${img(c.img, T[c.g])}<div class="body">
+  <div class="pred b"><span class="who">학습 전</span><span class="what">${T[c.b]} ${c.bp}%</span></div>
+  <div class="pred a"><span class="who">지금</span><span class="what">${T[c.g]} ${c.ap}%</span></div></div></div>`).join("");
+const cm = (m, title) => `<div class="cm"><h3>${title}</h3><div class="tbl"><table>
+  <tr><th>정답 \\ 판단</th>${T.map((t) => `<th>${t}</th>`).join("")}</tr>
+  ${m.map((r, i) => `<tr><td>${T[i]}</td>${r.map((v, j) => `<td class="${i === j ? "hit" : v >= 30 ? "big" : ""}">${v}</td>`).join("")}</tr>`).join("")}
+  </table></div></div>`;
+$("cms").innerHTML = cm(D.cm[0], "학습 전: 어디로 틀렸나 (빨간 칸은 30장 이상)") + cm(D.cm[1], "지금");
+$("menuFood").textContent = D.menuFood;
+const SN = ["첫 버전 문장", "고친 문장", "학습 후"];
+$("stages").innerHTML = D.stages.map((s) => `<div class="bset"><div class="t">${s.name}<small>${s.note}</small></div>
+  ${s.v.map((v, k) => `<div class="bar k${k + 1}" title="${SN[k]} ${v}%"><div class="track"><div class="fill s${k + 1}" style="width:${v}%"></div></div><div class="val">${v}%</div></div>`).join("")}</div>`).join("");
+const steps = (e) => `<div class="steps">${e.p.map((p, k) => `<div><span class="who">${SN[k]}</span><span class="${p === e.g ? "ok" : "no"}">${T[p]}</span></div>`).join("")}</div>`;
+const exTiles = (arr) => arr.map((e) => `<div class="tile">${img(e.img, T[e.g])}<div class="body">${steps(e)}</div></div>`).join("");
+$("menuEx").innerHTML = exTiles(D.menuEx);
+$("indoorEx").innerHTML = exTiles(D.indoorEx);
+$("foot").innerHTML = `
+  <div><b>평가 사진</b>AI Hub 여행 사진과 일상 사진에서 뽑은 ${N}장입니다. 학습에는 쓰지 않았습니다. 정답 주제는 AI가 두 번 판단해 일치한 것이고, 사람이 검토하지는 않았습니다.</div>
+  <div><b>사례 고르기</b>위 사례는 차이가 크게 보이는 것을 골랐습니다. 전체 결과는 맨 위 수치입니다. 분류는 ${D.fixed}장이 고쳐지고 ${D.broke}장이 새로 틀렸습니다. 검색은 ${D.up.toLocaleString()}개 검색어의 정답 순위가 오르고 ${D.down}개는 내렸습니다.</div>
+  <div><b>학습 전</b>원본 SigLIP2 ViT-B/32(256) 모델에 영어 주제 문장을 붙여 분류했습니다. 위쪽 세 섹션의 '학습 전'은 실내 문장을 더한 고친 문장(20개)이고, 마지막 섹션은 그 전의 첫 버전 문장(16개)까지 함께 보여 줍니다. 검색은 원본 모델의 문장 인코더를 그대로 썼습니다.</div>
+  <div><b>추가 세트</b>메뉴판 301장(AI Hub 71553 제주, 학습은 광주 메뉴판만), 실내·바깥 30장, Wikimedia 77장은 서비스와 같은 전처리로 쟀습니다. Wikimedia 77장은 문장을 이 사진들을 보며 고쳤기 때문에 고친 문장 점수가 높게 나옵니다.</div>
+  <div><b>지금</b>같은 크기의 모델을 분류와 한국어 검색으로 함께 학습했습니다. 큰 선생 모델의 판단을 따라 하게 했고, 폰용으로 사진 모델은 int8(98MB), 문장 모델은 4비트(93MB)로 줄였습니다. 이 페이지의 '지금' 결과는 모두 폰에 넣을 그 파일로 계산했습니다.</div>`;
+</script>

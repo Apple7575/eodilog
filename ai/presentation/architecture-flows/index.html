@@ -1,0 +1,288 @@
+<title>어디로그 아키텍처 흐름</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* 레이아웃: 위에 흐름 탭, 가운데 고정 배치 아키텍처 그림(쓰는 부품만 밝힘), 오른쪽 단계 목록 */
+:root{
+  --bg:#f3f5f7; --panel:#ffffff; --ink:#15202b; --muted:#5b6876; --line:#cfd6de;
+  --zone:#e8edf2; --accent:#0b7a6f; --accent-soft:#d5efeb; --hot:#c2410c; --hot-soft:#fde3d4;
+  --node:#ffffff; --node-ink:#15202b;
+  --f-body:"Noto Sans KR",system-ui,sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f151b; --panel:#161e26; --ink:#e6edf3; --muted:#93a1b0; --line:#2c3a47;
+  --zone:#1a242e; --accent:#3cc6b4; --accent-soft:#123a36; --hot:#fb8a4c; --hot-soft:#3d2214;
+  --node:#1e2933; --node-ink:#e6edf3; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f151b; --panel:#161e26; --ink:#e6edf3; --muted:#93a1b0; --line:#2c3a47;
+  --zone:#1a242e; --accent:#3cc6b4; --accent-soft:#123a36; --hot:#fb8a4c; --hot-soft:#3d2214;
+  --node:#1e2933; --node-ink:#e6edf3; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:1280px;margin:0 auto;padding-block:24px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+h1{font-size:24px;font-weight:900;margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:70ch}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;border-radius:999px;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.tabs button.hot[aria-pressed="true"]{background:var(--hot);border-color:var(--hot)}
+.tabs button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+@media (max-width:980px){.main{grid-template-columns:1fr}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow-x:auto;min-width:0}
+svg{display:block;width:100%;min-width:760px;height:auto}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.side h2{margin:0;font-size:19px;font-weight:900;text-wrap:balance}
+.side .sub{margin:0;color:var(--muted);font-size:14px}
+ol.steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+ol.steps li{display:grid;grid-template-columns:26px 1fr;gap:8px;font-size:14px}
+ol.steps .n{width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--bg);font:500 12px var(--f-mono);display:grid;place-items:center}
+.flow-hot ol.steps .n{background:var(--hot)}
+.point{margin:0;padding:10px 12px;border-radius:10px;background:var(--accent-soft);font-weight:700;font-size:14px}
+.flow-hot .point{background:var(--hot-soft)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500;font-size:13px}
+td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.cmp{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;overflow-x:auto}
+.cmp h2{margin:0 0 8px;font-size:18px}
+.note{color:var(--muted);font-size:13px;margin:8px 0 0}
+.good{color:var(--accent);font-weight:700}.bad{color:var(--hot);font-weight:700}
+/* 그림 */
+.zone rect{fill:var(--zone);stroke:none}
+.zone text{fill:var(--muted);font:700 13px var(--f-body)}
+.node{transition:opacity .35s, filter .35s}
+.node rect.box{fill:var(--node);stroke:var(--line);stroke-width:1.5}
+.node .ic{fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.node text.t{fill:var(--node-ink);font:700 13.5px var(--f-body)}
+.node text.s{fill:var(--muted);font:400 11px var(--f-body)}
+.node.on rect.box{stroke:var(--accent);stroke-width:2.5}
+.node.on .ic{stroke:var(--accent)}
+.hotmode .node.on rect.box{stroke:var(--hot)}
+.hotmode .node.on .ic{stroke:var(--hot)}
+.node.off{opacity:.22;filter:blur(1.4px)}
+.edge path{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-dasharray:7 6;animation:flow 1s linear infinite}
+.hotmode .edge path{stroke:var(--hot)}
+.edge.big path{stroke-width:6}
+.edge circle{fill:var(--accent)}
+.hotmode .edge circle{fill:var(--hot)}
+.edge text{fill:var(--bg);font:500 11px var(--f-mono);text-anchor:middle;dominant-baseline:central}
+.edge .lbl{fill:var(--ink);font:500 11px var(--f-body);text-anchor:middle;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+@keyframes flow{to{stroke-dashoffset:-13}}
+@media (prefers-reduced-motion:reduce){.edge path{animation:none}.node{transition:none}}
+.slot{fill:var(--zone);stroke:var(--line)}
+.slot.fill{fill:var(--accent)}
+.hotmode .slot.fill{fill:var(--hot)}
+.gauge-bg{fill:var(--zone)}
+.gauge{fill:var(--accent);transition:width .4s}
+.hotmode .gauge{fill:var(--hot)}
+.tag{font:700 12px var(--f-body)}
+.tag-bg{fill:var(--hot-soft)}
+.tag-bg.ok{fill:var(--accent-soft)}
+.tag-t{fill:var(--hot)}.tag-t.ok{fill:var(--accent)}
+.plane rect{fill:var(--ink)}.plane text{fill:var(--bg);font:700 12px var(--f-body)}
+.offnote{fill:var(--accent);font:900 15px var(--f-body);text-anchor:middle}
+</style>
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:6px">
+    <h1>어디로그 아키텍처 흐름</h1>
+    <p class="lede">사용자가 한 가지 일을 할 때 쓰이는 부품만 밝게, 나머지는 흐리게 그렸습니다. 부품 위치는 모든 흐름에서 같습니다.</p>
+  </header>
+
+  <nav class="tabs" id="tabs" aria-label="흐름 고르기"></nav>
+
+  <div class="main">
+    <div class="stage">
+      <svg id="svg" viewBox="0 0 1000 615" role="img" aria-labelledby="flowTitle">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+        </defs>
+        <g id="zones"></g>
+        <g id="edges"></g>
+        <g id="nodes"></g>
+        <g id="extras"></g>
+      </svg>
+    </div>
+    <aside class="side" id="side" aria-live="polite">
+      <h2 id="flowTitle"></h2>
+      <p class="sub" id="flowSub"></p>
+      <ol class="steps" id="steps"></ol>
+      <p class="point" id="point"></p>
+    </aside>
+  </div>
+
+  <section class="cmp" id="cmp">
+    <h2>사진 정리: 서버 AI였다면 vs 폰 AI (사진 400장, 여행 하나)</h2>
+    <table>
+      <thead><tr><th></th><th>서버 AI였다면</th><th>폰 AI (지금)</th></tr></thead>
+      <tbody>
+        <tr><td>정리하려고 보내는 데이터</td><td class="num">944MB</td><td class="num good">0MB · 실측</td></tr>
+        <tr><td>정리 끝날 때까지</td><td class="num">LTE 4분 11초 / 5G 2분 59초 · 계산</td><td class="num good">2분 · 실측</td></tr>
+        <tr><td>비행기 모드</td><td class="bad">정리 못 함</td><td class="good">됨 · 실측</td></tr>
+        <tr><td>EC2 작업 대기열</td><td>사진 작업이 줄을 차지하고, 친구의 캡처·코스·정산 요청이 그 뒤에서 기다림</td><td class="good">사진 작업 0건, 다른 요청이 바로 처리됨</td></tr>
+        <tr><td>사용자가 늘면</td><td class="num">1,000명 × 400장 ≈ EC2 CPU 절반을 약 17시간 · 계산</td><td class="good">서버 부담이 늘지 않음(각자 폰이 처리)</td></tr>
+        <tr><td>서버로 가는 사진</td><td>400장 전부</td><td class="good">내가 고른 사진만</td></tr>
+      </tbody>
+    </table>
+    <p class="note">계산 근거: 원본 50장 118MB, LTE 업로드 39.76Mbps·5G 64.16Mbps(과기정통부), 서버 AI 50장 7.6초는 노트북 CPU 측정값(운영 EC2 c6g에서는 재지 않음). 대기열 장면은 구조를 설명하는 그림이며 대기 시간을 잰 값은 아닙니다. 폰 실측: Galaxy S10 5G(2019), 장당 0.30초.</p>
+  </section>
+</div>
+
+<script>
+const N = {
+  friend:{x:120,y:78,w:140,t:'친구 폰',s:'어디로그 앱',ic:'phone'},
+  mic:{x:120,y:190,w:140,t:'마이크',s:'말로 정산',ic:'mic'},
+  app:{x:120,y:300,w:140,t:'어디로그 앱',s:'Expo · React Native',ic:'phone'},
+  phoneai:{x:120,y:410,w:140,t:'폰 AI',s:'ONNX 사진·문장 191MB',ic:'chip'},
+  gallery:{x:120,y:520,w:140,t:'사진첩',s:'여행 기간 사진',ic:'image'},
+  ws:{x:320,y:110,w:120,t:'WebSocket',s:'실시간 반영',ic:'bolt'},
+  nginx:{x:320,y:230,w:110,t:'nginx',s:'입구',ic:'door'},
+  backend:{x:460,y:230,w:150,t:'Spring 백엔드',s:'권한·버전 검사',ic:'server'},
+  db:{x:650,y:230,w:130,t:'PostgreSQL',s:'PostGIS',ic:'db'},
+  queue:{x:490,y:370,w:150,h:70,t:'작업 대기열',s:'',ic:'queue'},
+  ai:{x:650,y:370,w:130,h:70,t:'AI 서버',s:'FastAPI · CPU',ic:'cpu'},
+  llm:{x:870,y:110,w:150,t:'GMS LLM',s:'이름·경비 뽑기',ic:'cloud'},
+  whisper:{x:870,y:200,w:150,t:'GMS Whisper',s:'받아쓰기',ic:'wave'},
+  naver:{x:870,y:290,w:150,t:'네이버 장소 검색',s:'실제 위치 확인',ic:'pin'},
+  kakao:{x:870,y:380,w:150,t:'카카오모빌리티',s:'길찾기 이동 시간',ic:'route'},
+  s3:{x:330,y:555,w:150,t:'AWS S3',s:'사진·캡처 파일',ic:'bucket'},
+};
+const ZONES=[
+  {x:15,y:30,w:210,h:96,t:'친구 폰'},
+  {x:15,y:140,w:210,h:460,t:'내 폰'},
+  {x:245,y:30,w:490,h:450,t:'EC2 한 대 (c6g.2xlarge · Docker)'},
+  {x:755,y:30,w:230,h:450,t:'외부 서비스'},
+  {x:245,y:500,w:490,h:100,t:'AWS 저장소'},
+];
+const VIA={ 'app>s3':[290,360], 's3>app':[290,360], 'gallery>app':[225,410], 's3>backend':null };
+
+const FLOWS=[
+ {id:'capture',tab:'캡처 → 지도',title:'캡처 한 장 → 지도',sub:'단톡방 캡처에서 가게를 찾아 지도에 핀을 찍습니다.',
+  nodes:['app','s3','nginx','backend','queue','ai','llm','naver','db'],
+  edges:[['app','s3','1','캡처 파일'],['app','nginx','2'],['nginx','backend','2'],['backend','queue','3','작업 번호'],['s3','backend','4','캡처 읽기'],['queue','ai','5'],['ai','llm','6','이름만'],['ai','naver','7','실제 위치'],['backend','db','8']],
+  steps:['캡처 파일은 폰에서 S3로 바로 올립니다.','앱이 장소 찾기를 요청합니다.','백엔드가 작업 번호를 먼저 주고 대기열에 넣습니다. 앱은 기다리지 않습니다.','차례가 오면 백엔드가 S3에서 캡처를 읽습니다.','AI 서버로 넘깁니다.','LLM은 가게 이름만 뽑습니다.','네이버에서 실제로 있는지, 주소와 좌표를 확인합니다.','결과를 저장하고, 앱이 받아 가 지도에 핀을 찍습니다.'],
+  point:'이름은 AI가, 주소는 네이버가 정합니다.',queue:1},
+ {id:'course',tab:'코스 추천',title:'코스 추천',sub:'모은 장소로 날짜별 코스를 만들고 동행 화면에 바로 반영합니다.',
+  nodes:['app','nginx','backend','queue','ai','kakao','db','ws','friend'],dimNote:'llm',
+  edges:[['app','nginx','1'],['nginx','backend','1'],['backend','queue','2'],['queue','ai','3','규칙'],['ai','kakao','4','이동 시간'],['backend','db','5','버전 검사'],['backend','ws','6'],['ws','friend','6','바로 반영']],
+  steps:['앱이 코스 제안을 요청합니다(중복 요청 방지 키).','작업 번호를 주고 대기열에 넣습니다.','AI 서버가 규칙으로 코스를 짭니다. 점심 12시·저녁 18시, 하루 5곳.','이동 시간은 카카오모빌리티 길찾기 값만 씁니다. 모르면 비워 둡니다.','적용하면 버전을 확인해 남의 수정을 덮어쓰지 않습니다.','WebSocket으로 동행의 화면에 바로 반영됩니다.'],
+  point:'LLM은 쓰지 않습니다. 같은 장소면 늘 같은 코스가 나옵니다.',queue:1},
+ {id:'voice',tab:'말로 정산',title:'말로 정산',sub:'녹음 한 번으로 경비 초안을 만듭니다.',
+  nodes:['mic','app','s3','nginx','backend','queue','ai','whisper','llm','db'],
+  edges:[['mic','app','1'],['app','s3','2','녹음(임시)'],['app','nginx','3'],['nginx','backend','3'],['backend','queue','3'],['s3','backend','4','녹음 읽기'],['queue','ai','5'],['ai','whisper','6','받아쓰기'],['ai','llm','7','경비 초안'],['backend','db','8']],
+  steps:['폰에 대고 말합니다(60초까지).','녹음 파일은 S3에 임시로 올립니다.','경비 초안을 요청하면 작업 번호를 받습니다.','차례가 오면 백엔드가 S3에서 녹음을 읽습니다.','AI 서버로 넘깁니다.','Whisper로 받아쓰고, 원음은 바로 놓습니다.','LLM이 경비를 뽑고, 받아쓴 글에 없는 금액·이름은 버립니다.','초안을 저장하고, 사람이 확인한 뒤 경비가 됩니다.'],
+  point:'녹음 하나로 경비 최대 10건. 녹음에 없는 숫자는 만들지 않습니다.',queue:1},
+ {id:'server',tab:'사진: 서버 AI였다면',hot:true,title:'사진 정리 — 서버 AI였다면',sub:'만약 사진 분류를 EC2에서 했다면 이렇게 됩니다(가정).',
+  nodes:['gallery','app','s3','nginx','backend','queue','ai','db'],
+  edges:[['gallery','app','1'],['app','s3','2','원본 400장 · 944MB',true],['app','nginx','3'],['nginx','backend','3'],['backend','queue','4','400장'],['s3','backend','5','사진 다시 읽기',true],['queue','ai','6','CPU 분류'],['backend','db','7']],
+  steps:['여행 기간 사진 400장을 고릅니다.','정리하려면 원본을 먼저 전부 올려야 합니다. 944MB.','분류를 요청합니다.','400장이 작업 대기열을 차지합니다.','백엔드가 S3에서 사진을 다시 읽어 옵니다.','AI 서버 CPU가 한 장씩 분류합니다.','결과를 저장합니다.'],
+  point:'그동안 친구의 캡처·코스·정산 요청은 사진 작업 뒤에서 기다립니다. 비행기 모드라면 ②부터 막힙니다.',queue:8,cpu:.92,ghost:'wait'},
+ {id:'phone',tab:'사진: 폰 AI',title:'사진 정리 — 폰 AI',sub:'비행기 모드에서 폰이 직접 나누고 찾습니다.',
+  nodes:['gallery','phoneai','app'],plane:true,
+  edges:[['gallery','phoneai','1','기기 안에서'],['phoneai','app','2','주제·묶음·검색']],
+  steps:['폰 AI가 여행 기간 사진을 기기 안에서 읽습니다. 장당 0.3초(Galaxy S10).','풍경·음식·사람·기타로 나누고, 비슷한 사진을 묶고, "해운대에서 먹은 회" 같은 문장으로 찾습니다.'],
+  point:'정리하려고 서버로 보낸 사진 0장. 서버의 작업 대기열은 비어 있고, 다른 요청은 바로 처리됩니다.',queue:0,cpu:.08,ghost:'ok'},
+ {id:'upload',tab:'고른 사진 올리기',title:'고른 사진만 올리기',sub:'비행기 모드를 끄고, 내가 고른 사진만 올립니다.',
+  nodes:['app','nginx','backend','s3','db'],
+  edges:[['app','nginx','1'],['nginx','backend','1','임시 주소'],['app','s3','2','고른 사진만',true],['backend','s3','3','파일 확인'],['backend','db','4','주제 결과(몇 KB)']],
+  steps:['백엔드에서 S3 임시 업로드 주소를 받습니다.','사진 파일은 백엔드를 거치지 않고 S3로 바로 갑니다.','다 올리면 백엔드가 S3에 파일이 있는지 확인합니다.','폰 AI가 정한 주제·묶음 결과만 저장합니다.'],
+  point:'AI 서버는 이번에도 쓰지 않습니다. 서버로 간 사진은 고른 사진뿐입니다.',queue:0,cpu:.05},
+ {id:'feed',tab:'피드 → 친구 지도',title:'피드 → 친구 지도',sub:'다녀온 기록이 친구의 지도에 물듭니다.',
+  nodes:['app','nginx','backend','db','friend'],
+  edges:[['app','nginx','1'],['nginx','backend','1','피드 게시'],['backend','db','2'],['friend','nginx','3','지도 열기']],
+  steps:['여행을 피드로 게시합니다.','공개 범위를 확인해 저장합니다.','친구가 지도를 열면, 볼 수 있는 기록만 지도에 물듭니다.'],
+  point:'AI 없이, 기록이 다음 여행으로 이어집니다.',queue:0},
+ {id:'all',tab:'전체 구조',title:'전체 구조',sub:'폰, EC2 한 대, S3, 외부 서비스.',
+  nodes:Object.keys(N),edges:[],
+  steps:['앱: Expo(React Native). 사진 AI는 폰 안 ONNX.','EC2 한 대에 nginx, Spring 백엔드, FastAPI AI 서버, PostgreSQL을 Docker로 띄웁니다. dev에 머지하면 Jenkins가 배포합니다.','오래 걸리는 AI는 작업 대기열로 보내고 작업 번호를 먼저 돌려줍니다.','파일은 폰에서 S3로 바로 갑니다. 백엔드는 허락과 확인만 합니다.','사실(주소·이동 시간)은 외부 서비스 값만 씁니다.'],
+  point:'서버만 할 수 있는 일은 서버가, 내 사진은 내 폰이.',queue:2,cpu:.3},
+];
+
+const ICON={
+ phone:'M-7 -11h14v22h-14z M-2 8h4',
+ mic:'M-4 -11h8v12h-8z M-8 -1a8 8 0 0 0 16 0 M0 7v5',
+ chip:'M-8 -8h16v16h-16z M-3 -3h6v6h-6z M-4 -12v4 M4 -12v4 M-4 8v4 M4 8v4 M-12 -4h4 M-12 4h4 M8 -4h4 M8 4h4',
+ image:'M-10 -8h20v16h-20z M-10 5l6-6 5 5 3-3 6 5 M4 -3a1.5 1.5 0 1 0 0.1 0',
+ bolt:'M2 -11l-9 13h7l-2 9 9-13h-7z',
+ door:'M-7 -11h14v22h-14z M3 0h0.1 M-7 11h14',
+ server:'M-10 -10h20v8h-20z M-10 2h20v8h-20z M-6 -6h0.1 M-6 6h0.1',
+ db:'M-9 -7a9 3 0 1 0 18 0a9 3 0 1 0 -18 0 M-9 -7v14a9 3 0 0 0 18 0v-14 M-9 0a9 3 0 0 0 18 0',
+ queue:'',
+ cpu:'M-8 -8h16v16h-16z M-4 -4h8v8h-8z M-4 -12v4 M4 -12v4 M-4 8v4 M4 8v4 M-12 0h4 M8 0h4',
+ cloud:'M-9 6a5 5 0 0 1 0-10a7 7 0 0 1 13-2a5 5 0 0 1 4 12z',
+ wave:'M-11 0h3 M-6 -6v12 M-2 -10v20 M2 -5v10 M6 -8v16 M10 -2v4',
+ pin:'M0 11c-6-6-8-10-8-13a8 8 0 0 1 16 0c0 3-2 7-8 13z M0 -2a2.5 2.5 0 1 0 0.1 0',
+ route:'M-8 8a2.5 2.5 0 1 0 0.1 0 M8 -8a2.5 2.5 0 1 0 0.1 0 M-8 5v-5a4 4 0 0 1 4-4h8a4 4 0 0 0 4-4',
+ bucket:'M-9 -7h18l-2 17h-14z M-9 -7a9 3 0 0 0 18 0',
+};
+
+const ns='http://www.w3.org/2000/svg';
+const el=(tag,attrs={},parent)=>{const e=document.createElementNS(ns,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;};
+const H=n=>n.h||56;
+
+const zg=document.getElementById('zones');
+for(const z of ZONES){const g=el('g',{class:'zone'},zg);el('rect',{x:z.x,y:z.y,width:z.w,height:z.h,rx:14},g);const t=el('text',{x:z.x+12,y:z.y+20},g);t.textContent=z.t;}
+
+const ng=document.getElementById('nodes');const nodeEls={};
+let slots=[],gauge;
+for(const [id,n] of Object.entries(N)){
+  const g=el('g',{class:'node',id:'n-'+id},ng);nodeEls[id]=g;
+  const w=n.w,h=H(n);
+  el('rect',{class:'box',x:n.x-w/2,y:n.y-h/2,width:w,height:h,rx:12},g);
+  if(id==='queue'){
+    const t=el('text',{class:'t',x:n.x-w/2+12,y:n.y-14},g);t.textContent='작업 대기열';
+    const s=el('text',{class:'s',x:n.x+w/2-12,y:n.y-14,'text-anchor':'end'},g);s.textContent='DB 작업 표';
+    for(let i=0;i<8;i++)slots.push(el('rect',{class:'slot',x:n.x-w/2+12+i*16,y:n.y+2,width:12,height:20,rx:3},g));
+    continue;
+  }
+  if(ICON[n.ic])el('path',{class:'ic',d:ICON[n.ic],transform:`translate(${n.x-w/2+22},${n.y - (id==='ai'?10:0)})`},g);
+  const tx=n.x-w/2+42;
+  const t=el('text',{class:'t',x:tx,y:n.y-(id==='ai'?14:3)},g);t.textContent=n.t;
+  const s=el('text',{class:'s',x:tx,y:n.y+(id==='ai'?2:13)},g);s.textContent=n.s;
+  if(id==='ai'){el('rect',{class:'gauge-bg',x:n.x-w/2+12,y:n.y+14,width:w-24,height:8,rx:4},g);gauge=el('rect',{class:'gauge',x:n.x-w/2+12,y:n.y+14,width:10,height:8,rx:4},g);}
+}
+
+function clip(n,tx,ty){const dx=tx-n.x,dy=ty-n.y,hw=n.w/2+4,hh=H(n)/2+4;const s=Math.min(dx?hw/Math.abs(dx):Infinity,dy?hh/Math.abs(dy):Infinity);return [n.x+dx*s,n.y+dy*s];}
+const eg=document.getElementById('edges'),xg=document.getElementById('extras');
+const tabs=document.getElementById('tabs');
+const btns={};
+for(const f of FLOWS){const b=document.createElement('button');b.type='button';b.textContent=f.tab;if(f.hot)b.className='hot';b.onclick=()=>show(f.id);tabs.appendChild(b);btns[f.id]=b;}
+
+function show(id){
+  const f=FLOWS.find(x=>x.id===id);
+  try{localStorage.setItem('arch-flow',id)}catch(e){}
+  for(const k in btns)btns[k].setAttribute('aria-pressed',String(k===id));
+  const svg=document.getElementById('svg');svg.classList.toggle('hotmode',!!f.hot);
+  document.getElementById('side').classList.toggle('flow-hot',!!f.hot);
+  for(const [nid,g] of Object.entries(nodeEls)){const on=f.nodes.includes(nid);g.classList.toggle('on',on&&id!=='all');g.classList.toggle('off',!on);}
+  eg.replaceChildren();xg.replaceChildren();
+  const labeled=new Set();
+  for(const [a,b,num,label,big] of f.edges){
+    const A=N[a],B=N[b],via=VIA[a+'>'+b];
+    const g=el('g',{class:'edge'+(big?' big':'')},eg);
+    const p0=clip(A,...(via||[B.x,B.y])),p1=clip(B,...(via||[A.x,A.y]));
+    const d=via?`M${p0[0]} ${p0[1]}Q${via[0]} ${via[1]} ${p1[0]} ${p1[1]}`:`M${p0[0]} ${p0[1]}L${p1[0]} ${p1[1]}`;
+    el('path',{d,'marker-end':'url(#arr)'},g);
+    let mx,my;if(via){mx=.25*p0[0]+.5*via[0]+.25*p1[0];my=.25*p0[1]+.5*via[1]+.25*p1[1];}else{mx=(p0[0]+p1[0])/2;my=(p0[1]+p1[1])/2;}
+    const key=num+'@'+Math.round(mx/40);
+    if(!labeled.has(key)){labeled.add(key);el('circle',{cx:mx,cy:my,r:10},g);const t=el('text',{x:mx,y:my+.5},g);t.textContent=num;}
+    if(label){const t=el('text',{class:'lbl',x:mx,y:my+22},g);t.textContent=label;}
+  }
+  slots.forEach((s,i)=>s.classList.toggle('fill',i<(f.queue||0)));
+  gauge.setAttribute('width',Math.max(6,(N.ai.w-24)*(f.cpu??.15)));
+  if(f.ghost){const ok=f.ghost==='ok';const x=N.queue.x-N.queue.w/2,y=N.queue.y+48;
+    el('rect',{class:'tag-bg'+(ok?' ok':''),x,y,width:230,height:26,rx:8},xg);
+    const t=el('text',{class:'tag tag-t'+(ok?' ok':''),x:x+10,y:y+17},xg);
+    t.textContent=ok?'친구의 캡처 요청 → 바로 처리':'친구의 캡처 요청 → 사진 뒤에서 대기 중';}
+  if(f.dimNote==='llm'){const n=N.llm;const t=el('text',{class:'offnote',x:n.x,y:n.y+44},xg);t.textContent='LLM 안 씀';}
+  if(f.plane){const g=el('g',{class:'plane'},xg);el('rect',{x:110,y:150,width:108,height:24,rx:12},g);const t=el('text',{x:164,y:166,'text-anchor':'middle'},g);t.textContent='비행기 모드';
+    const t2=el('text',{class:'offnote',x:490,y:300},xg);t2.textContent='서버 · 외부 서비스 · S3 사용 안 함';}
+  document.getElementById('flowTitle').textContent=f.title;
+  document.getElementById('flowSub').textContent=f.sub;
+  const ol=document.getElementById('steps');ol.replaceChildren();
+  f.steps.forEach((s,i)=>{const li=document.createElement('li');const n=document.createElement('span');n.className='n';n.textContent=f.id==='all'?'·':String(i+1);const tx=document.createElement('span');tx.textContent=s;li.append(n,tx);ol.appendChild(li);});
+  document.getElementById('point').textContent=f.point;
+}
+let start='capture';try{const s=localStorage.getItem('arch-flow');if(s&&FLOWS.some(f=>f.id===s))start=s}catch(e){}
+show(start);
+</script>

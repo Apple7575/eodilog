@@ -1,0 +1,202 @@
+<title>사진 AI 제작 기록</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+/* 레이아웃: 위에 큰 숫자 넷, 그 아래 '얼마나 줄였나' 막대와 '48시간 실험 기록' 타임라인을 차례로 */
+:root {
+  --bg: #f6f8fb; --panel: #ffffff; --fg: #18202b; --muted: #5d6877; --line: #dde3ea; --grid: #edf1f5;
+  --img: #1f7fe0; --txt: #8cc0f5; --dot: #1f7fe0; --night: #eef2f8; --accent: #1f7fe0;
+  --display: "Jua", "Gowun Dodum", system-ui, sans-serif;
+  --body: "Gowun Dodum", "IBM Plex Sans KR", system-ui, sans-serif;
+  --data: "IBM Plex Sans KR", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11161d; --panel: #18202a; --fg: #e8edf3; --muted: #9aa6b4; --line: #2a3441; --grid: #222b36;
+  --img: #5aa9f5; --txt: #2f5f8f; --dot: #5aa9f5; --night: #1b2430; --accent: #5aa9f5; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11161d; --panel: #18202a; --fg: #e8edf3; --muted: #9aa6b4; --line: #2a3441; --grid: #222b36;
+  --img: #5aa9f5; --txt: #2f5f8f; --dot: #5aa9f5; --night: #1b2430; --accent: #5aa9f5; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.6 }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 56px }
+h1, h2 { font-family: var(--display); font-weight: 400; text-wrap: balance; margin: 0 }
+h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.2 }
+h2 { font-size: clamp(22px, 3.2vw, 30px) }
+p { margin: 0; max-width: 65ch }
+.eyebrow { font-family: var(--data); font-size: 13px; letter-spacing: .06em; color: var(--muted) }
+.lead { color: var(--muted); font-size: 17px }
+header, section { display: flex; flex-direction: column; gap: 14px }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 10px }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px }
+.stat .v { font-family: var(--data); font-variant-numeric: tabular-nums; font-size: 32px; font-weight: 600; color: var(--accent); line-height: 1.2 }
+.stat .v small { font-size: 16px; font-weight: 400; color: var(--muted); margin-left: 4px }
+.stat .k { font-size: 15px }
+.stat .note { color: var(--muted); font-size: 13px; font-family: var(--data) }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; font-family: var(--data); font-size: 13px; color: var(--muted) }
+.legend span { display: inline-flex; align-items: center; gap: 6px }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block }
+.sizes { display: flex; flex-direction: column; gap: 14px }
+.mrow { display: grid; grid-template-columns: minmax(150px, 200px) 1fr 150px; gap: 14px; align-items: center }
+.mrow .nm { font-family: var(--data); font-weight: 600; font-size: 15px; line-height: 1.3 }
+.mrow .nm small { display: block; font-weight: 400; color: var(--muted); font-size: 12px }
+.mrow .barw { display: flex; align-items: center; gap: 8px; min-width: 0 }
+.mrow .bar { display: flex; height: 18px; gap: 2px; min-width: 2px }
+.mrow .bar i { display: block; height: 100% }
+.mrow .bar i:first-child { border-radius: 0 }
+.mrow .bar i:last-child { border-radius: 0 4px 4px 0 }
+.mrow .mb { font-family: var(--data); font-variant-numeric: tabular-nums; font-size: 14px; white-space: nowrap }
+.mrow .sc { font-family: var(--data); font-variant-numeric: tabular-nums; font-size: 14px; display: flex; flex-direction: column }
+.mrow .sc span { display: flex; justify-content: space-between; gap: 8px }
+.mrow .sc .l { color: var(--muted) }
+.mrow.final .nm, .mrow.final .mb { color: var(--accent) }
+.svgwrap { overflow-x: auto }
+svg text { font-family: var(--data); fill: var(--muted); font-size: 12px }
+svg .lab { fill: var(--fg); font-size: 13px }
+.tbl { overflow-x: auto }
+table { border-collapse: collapse; font-family: var(--data); font-variant-numeric: tabular-nums; font-size: 14px; width: 100% }
+th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: right; vertical-align: top }
+th { color: var(--muted); font-weight: 400 }
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left }
+td:nth-child(2) { color: var(--muted); font-family: var(--body) }
+.foot { border-top: 1px solid var(--line); padding-top: 20px; display: flex; flex-direction: column; gap: 10px; color: var(--muted); font-size: 14px }
+.foot b { color: var(--fg); font-weight: 600; font-family: var(--data); margin-right: 6px }
+.steps2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px }
+.st { font-family: var(--data); font-weight: 600; font-size: 15px }
+.srow { display: grid; grid-template-columns: 150px 1fr 56px; gap: 10px; align-items: center; font-family: var(--data); font-size: 14px; padding: 4px 0 }
+.srow .nm small { display: block; color: var(--muted); font-size: 12px }
+.srow .track { height: 14px; background: var(--grid); border-radius: 0 4px 4px 0; overflow: hidden }
+.srow .fill { height: 100%; background: var(--txt); border-radius: 0 4px 4px 0 }
+.srow.last .fill { background: var(--img) }
+.srow .v { text-align: right; font-variant-numeric: tabular-nums }
+.srow.last .v { color: var(--accent); font-weight: 600 }
+.axisnote { color: var(--muted); font-size: 12px; font-family: var(--data) }
+.mini { display: flex; align-items: center; gap: 8px; min-width: 150px }
+.mini .mtrack { flex: 1; height: 10px; background: var(--grid); border-radius: 0 3px 3px 0; overflow: hidden }
+.mini .mfill { height: 100%; background: var(--txt); border-radius: 0 3px 3px 0 }
+.mini .mfill.best { background: var(--img) }
+.mini span { width: 48px; text-align: right }
+tr.ref td { color: var(--accent); font-weight: 600 }
+tr.ref .mfill { background: var(--img) }
+@media (max-width: 640px) {
+  .mrow { grid-template-columns: 1fr; gap: 6px }
+  .mrow .sc { flex-direction: row; gap: 16px }
+}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">어디로그 · 폰 안 사진 AI · 2026년 11월 11–13일 H200 GPU</div>
+  <h1>4.3GB 선생에게 배워, 191MB로 폰에 넣기까지</h1>
+  <p class="lead">큰 모델을 먼저 학습해 선생으로 삼고, 폰에 들어갈 작은 모델이 그 판단을 따라 하게 했습니다. 그다음 8비트와 4비트로 줄이면서도 성능이 떨어지지 않게 다시 학습했습니다.</p>
+  <div class="stats" id="stats"></div>
+</header>
+
+<section>
+  <h2>얼마나 줄였나</h2>
+  <p class="lead">막대 길이는 파일 크기(MB)입니다. 오른쪽은 평가 사진 1,931장에서 잰 주제 분류 정확도와, 한국어 문장으로 정답 사진을 5위 안에 찾은 비율입니다.</p>
+  <div class="panel">
+    <div class="legend"><span><i class="sw" style="background:var(--img)"></i>사진 모델</span><span><i class="sw" style="background:var(--txt)"></i>문장 모델</span></div>
+    <div class="sizes" id="sizes"></div>
+  </div>
+</section>
+
+<section>
+  <h2>단계마다 얼마나 올랐나</h2>
+  <p class="lead">같은 평가 사진 1,931장에서 잰 값입니다. 큰 선생 모델의 판단을 따라 하게 하자 분류와 검색 모두 조금씩 더 올랐고, 시드를 바꿔 여러 번 돌려도 같은 방향이었습니다.</p>
+  <div class="steps2">
+    <div class="panel"><div class="st">주제 분류 정확도</div><div id="stepsCls"></div></div>
+    <div class="panel"><div class="st">한국어 검색: 정답이 5위 안</div><div id="stepsR5"></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>더 작게: 사진 모델을 CNN으로</h2>
+  <p class="lead">폰용 사진 모델(B-32, 98MB)을 5–15MB짜리 CNN으로 바꿀 수 있는지 봤습니다. CNN이 B-32의 사진 벡터를 따라 하게 학습해서, 문장 모델과 분류 기준은 그대로 씁니다. 분류는 거의 따라왔지만 문장 검색은 아직 20점쯤 모자랍니다.</p>
+  <div class="panel tbl"><table id="cnn"></table></div>
+  <p class="axisnote" id="cnnnote"></p>
+</section>
+
+<section>
+  <h2 id="tlh">실험 기록</h2>
+  <p class="lead">점 하나가 실험 결과 하나입니다. 결과 파일이 저장된 시각에 찍었습니다. 회색 띠는 밤(0–8시)으로, 다른 팀이 쓰지 않는 GPU를 빌려 돌린 시간입니다.</p>
+  <div class="panel"><div class="svgwrap"><svg id="tl" role="img" aria-label="단계별 실험 시각"></svg></div></div>
+  <div class="panel tbl"><table id="tbl"></table></div>
+</section>
+
+<div class="foot" id="foot"></div>
+</div>
+
+<script>
+const D = __DATA__;
+const $ = (id) => document.getElementById(id);
+const big = D.models[0], fin = D.models[D.models.length - 1];
+const tot = (m) => m.img + m.txt;
+const stat = (v, unit, k, note) => `<div class="stat"><div class="v">${v}<small>${unit}</small></div><div class="k">${k}</div><div class="note">${note}</div></div>`;
+$("stats").innerHTML =
+  stat(D.runs, "번", "실험", `${D.span_h}시간 동안`) +
+  stat(D.hours, "시간", "GPU 학습", `학습 시간이 기록된 ${D.timed}번의 합`) +
+  stat(Math.round(tot(big) / tot(fin)), "배", "작아짐", `${(tot(big) / 1000).toFixed(1)}GB → ${tot(fin)}MB`) +
+  stat(fin.cls, "%", "주제 분류", `선생 ${big.cls}%, 검색 5위 안 ${fin.r5}%(선생 ${big.r5}%)`);
+
+const maxMB = Math.max(...D.models.map(tot));
+$("sizes").innerHTML = D.models.map((m, i) => `<div class="mrow${i === D.models.length - 1 ? " final" : ""}" title="${m.note}">
+  <div class="nm">${m.name}<small>${m.sub}</small></div>
+  <div class="barw"><div class="bar" style="width:${(tot(m) / maxMB) * 100}%">
+    <i style="width:${(m.img / tot(m)) * 100}%;background:var(--img)" title="사진 ${m.img.toLocaleString()}MB"></i>
+    <i style="width:${(m.txt / tot(m)) * 100}%;background:var(--txt)" title="문장 ${m.txt.toLocaleString()}MB"></i></div>
+    <span class="mb">${tot(m).toLocaleString()}MB</span></div>
+  <div class="sc"><span><span class="l">분류</span>${m.cls}%</span><span><span class="l">검색 5위 안</span>${m.r5}%</span></div></div>`).join("");
+
+// 단계별 막대: 0%부터 그린다(잘라 그리면 차이가 부풀어 보인다)
+const steps = (arr) => arr.map((s, i) => `<div class="srow${i === arr.length - 1 ? " last" : ""}"><div class="nm">${s.n}<small>${s.s}</small></div>
+  <div class="track"><div class="fill" style="width:${s.v}%"></div></div><div class="v">${s.v}%</div></div>`).join("") + `<div class="axisnote">막대는 0–100%</div>`;
+$("stepsCls").innerHTML = steps(D.steps.cls);
+$("stepsR5").innerHTML = steps(D.steps.r5);
+
+// 작은 CNN 표: 막대는 0–100%
+const mini = (v, best) => `<div class="mini"><div class="mtrack"><div class="mfill${best ? " best" : ""}" style="width:${v}%"></div></div><span>${v}%</span></div>`;
+const R = D.cnn_ref, bestR5 = Math.max(...D.cnn.map((c) => c.r5)), bestCls = Math.max(...D.cnn.map((c) => c.cls));
+$("cnn").innerHTML = `<tr><th>모델</th><th>학습 방법</th><th>크기(int8 추정)</th><th>주제 분류</th><th>검색 5위 안</th></tr>
+  <tr class="ref"><td>${R.arch}</td><td>비교 기준</td><td>${R.mb}MB</td><td>${mini(R.cls)}</td><td>${mini(R.r5)}</td></tr>` +
+  D.cnn.map((c) => `<tr><td>${c.arch}</td><td>${c.how}</td><td>약 ${Math.round(c.m)}MB</td><td>${mini(c.cls, c.cls === bestCls)}</td><td>${mini(c.r5, c.r5 === bestR5)}</td></tr>`).join("");
+$("cnnnote").textContent = `크기는 파라미터 수 × 1바이트(int8)로 어림했습니다. 검색 순으로 정렬했습니다. 학습이 망가진 ${D.cnn_dropped.length}번(${D.cnn_dropped.map((c) => c.arch + " " + c.how).join(", ")})은 표에서 뺐습니다. 아직 도는 실험이 있어 결과가 더 늘어납니다.`;
+$("tlh").textContent = `${Math.round(D.span_h)}시간 실험 기록`;
+
+// 타임라인: x = 11/11 18시부터 지난 시간, 행 = 단계
+const S = D.stages, H = Math.ceil(D.span_h / 6) * 6, L = 150, R = 110, RowH = 30, W = 980;
+const x = (h) => L + (h / H) * (W - L - R);
+let svg = "";
+for (let day = 0; day * 24 < H + 24; day++) {
+  const a = Math.max(0, day * 24 + 6), b = Math.min(H, day * 24 + 14); // 0–8시 = 18시 기준 +6~+14
+  if (b > a) svg += `<rect x="${x(a)}" y="0" width="${x(b) - x(a)}" height="${S.length * RowH}" fill="var(--night)"></rect>`;
+}
+for (let h = 0; h <= H; h += 6) {
+  const clock = (18 + h) % 24, day = 11 + Math.floor((18 + h) / 24);
+  svg += `<line x1="${x(h)}" x2="${x(h)}" y1="0" y2="${S.length * RowH}" stroke="var(--grid)"></line>
+    <text x="${x(h)}" y="${S.length * RowH + 16}" text-anchor="middle">${clock === 0 ? day + "일 " : ""}${clock}시</text>`;
+}
+S.forEach((s, i) => {
+  const y = i * RowH + RowH / 2;
+  svg += `<text class="lab" x="${L - 10}" y="${y + 4}" text-anchor="end">${s.name}</text>`;
+  svg += s.t.map((t) => `<circle cx="${x(t)}" cy="${y}" r="4.5" fill="var(--dot)" fill-opacity=".55" stroke="var(--panel)" stroke-width="1"><title>${s.name}</title></circle>`).join("");
+  svg += `<text x="${W - R + 10}" y="${y + 4}">${s.n}번${s.timed ? " · " + s.h + "시간" : ""}</text>`;
+});
+const tl = $("tl");
+tl.setAttribute("viewBox", `0 0 ${W} ${S.length * RowH + 24}`);
+tl.setAttribute("width", W); tl.style.maxWidth = "100%"; tl.style.minWidth = "640px"; tl.style.height = "auto";
+tl.innerHTML = svg;
+
+$("tbl").innerHTML = `<tr><th>단계</th><th>한 일</th><th>실험</th><th>학습 시간</th></tr>` +
+  S.map((s) => `<tr><td>${s.name}</td><td style="white-space:normal">${s.desc}</td><td>${s.n}</td><td>${s.timed ? s.h + "시간" : "기록 없음"}</td></tr>`).join("") +
+  `<tr><td><b>합계</b></td><td></td><td><b>${D.runs}</b></td><td><b>${D.hours}시간</b></td></tr>`;
+
+$("foot").innerHTML = `
+  <div><b>학습 시간</b>학습 반복에 든 시간만 더했습니다. 데이터 불러오기와 평가 시간은 빠졌습니다. GPU 여러 장에서 동시에 돌린 실험은 각각 더했습니다. 한국어 검색 단계와 평가 단계는 학습 시간을 기록하지 않아 합계에 없습니다.</div>
+  <div><b>기간</b>11월 11일 18시부터 결과 파일이 저장된 마지막 시각까지입니다. 작은 CNN 검색 실험은 지금도 몇 개 돌고 있습니다.</div>
+  <div><b>크기</b>선생과 B-32 원본은 파라미터 수 × 4바이트로 계산했고, 폰용 최종은 실제 파일 크기입니다. 선생의 분류는 SO400M 분류 선생, 검색은 같은 크기의 검색 선생 값입니다.</div>
+  <div><b>평가</b>평가 사진 1,931장은 학습에 쓰지 않았습니다. 정답 주제는 AI가 두 번 판단해 일치한 것이고, 사람이 검토하지는 않았습니다.</div>`;
+</script>

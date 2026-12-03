@@ -1,0 +1,154 @@
+<title>장소 찾기 AI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+/* 레이아웃: 휴대폰 화면 캡처를 세로로 세우고, 옆(좁으면 아래)에 AI가 찾은 장소 목록을 붙인다 */
+:root {
+  --bg: #f6f8fb; --panel: #ffffff; --fg: #18202b; --muted: #5d6877; --line: #dde3ea;
+  --accent: #1f7fe0; --accent-soft: #e3f0fd; --good: #13845b; --good-soft: #e2f4ec; --bad: #b8433a; --bad-soft: #fbe9e7; --bar: #edf1f5;
+  --display: "Jua", "Gowun Dodum", system-ui, sans-serif;
+  --body: "Gowun Dodum", "IBM Plex Sans KR", system-ui, sans-serif;
+  --data: "IBM Plex Sans KR", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11161d; --panel: #18202a; --fg: #e8edf3; --muted: #9aa6b4; --line: #2a3441;
+  --accent: #5aa9f5; --accent-soft: #17314a; --good: #45c08c; --good-soft: #163428; --bad: #e07a70; --bad-soft: #3a1f1c; --bar: #222b36; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11161d; --panel: #18202a; --fg: #e8edf3; --muted: #9aa6b4; --line: #2a3441;
+  --accent: #5aa9f5; --accent-soft: #17314a; --good: #45c08c; --good-soft: #163428; --bad: #e07a70; --bad-soft: #3a1f1c; --bar: #222b36; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.6 }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 56px }
+h1, h2 { font-family: var(--display); font-weight: 400; text-wrap: balance; margin: 0 }
+h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.2 }
+h2 { font-size: clamp(22px, 3.2vw, 30px) }
+p { margin: 0; max-width: 65ch }
+.eyebrow { font-family: var(--data); font-size: 13px; letter-spacing: .06em; color: var(--muted) }
+.lead { color: var(--muted); font-size: 17px }
+header, section { display: flex; flex-direction: column; gap: 14px }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 10px }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px }
+.stat .v { font-family: var(--data); font-variant-numeric: tabular-nums; font-size: 30px; font-weight: 600; color: var(--accent); line-height: 1.2 }
+.stat .v small { font-size: 16px; font-weight: 400; color: var(--muted); margin-left: 4px }
+.stat .note { color: var(--muted); font-size: 13px; font-family: var(--data) }
+.caps { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px }
+.cap { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; grid-template-columns: 130px 1fr; gap: 14px; align-items: start }
+.cap .shot { width: 130px; max-height: 280px; overflow: hidden; border-radius: 12px; border: 1px solid var(--line) }
+.cap .shot img { width: 100%; display: block }
+.cap .info { display: flex; flex-direction: column; gap: 8px; min-width: 0 }
+.cap .ty { font-family: var(--data); font-size: 12px; color: var(--muted) }
+.cap .tt { font-family: var(--display); font-size: 19px; line-height: 1.25 }
+.cap .nt { color: var(--muted); font-size: 14px }
+.found { display: flex; flex-direction: column; gap: 4px; font-family: var(--data); font-size: 14px }
+.found .h { font-size: 12px; color: var(--muted) }
+.pl { display: flex; gap: 6px; align-items: baseline; padding: 2px 8px; border-radius: 6px; background: var(--good-soft) }
+.pl .mk { color: var(--good); font-weight: 600 }
+.pl.bad { background: var(--bad-soft) } .pl.bad .mk { color: var(--bad) }
+.pl.miss { background: transparent; border: 1px dashed var(--bad); color: var(--muted) } .pl.miss .mk { color: var(--bad) }
+.pl.none { background: var(--bar); color: var(--muted) }
+.types { display: flex; flex-direction: column; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px }
+.trow { display: grid; grid-template-columns: 110px 1fr 90px; gap: 10px; align-items: center; font-family: var(--data); font-size: 14px; font-variant-numeric: tabular-nums }
+.trow .track { height: 12px; background: var(--bar); border-radius: 0 4px 4px 0; overflow: hidden }
+.trow .fill { height: 100%; background: var(--accent); border-radius: 0 4px 4px 0 }
+.trow .v { text-align: right }
+.tbl { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 6px 12px }
+table { border-collapse: collapse; font-family: var(--data); font-variant-numeric: tabular-nums; font-size: 14px; width: 100% }
+th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: right; white-space: nowrap }
+tr:last-child td { border-bottom: 0 }
+th { color: var(--muted); font-weight: 400 }
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left }
+tr.pick td { color: var(--accent); font-weight: 600 }
+.signs { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px }
+.sign { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column }
+.sign img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block }
+.sign .body { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px }
+.sign .ans { font-family: var(--display); font-size: 18px }
+.sign .nt { color: var(--muted); font-size: 14px }
+.sign .credit { color: var(--muted); font-size: 11px; font-family: var(--data) }
+.by { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-family: var(--data); font-size: 13px; align-items: baseline }
+.by .m { color: var(--muted); white-space: nowrap }
+.by .ok { color: var(--good) } .by .no { color: var(--bad) }
+.foot { border-top: 1px solid var(--line); padding-top: 20px; display: flex; flex-direction: column; gap: 10px; color: var(--muted); font-size: 14px }
+.foot b { color: var(--fg); font-weight: 600; font-family: var(--data); margin-right: 6px }
+@media (max-width: 420px) { .cap { grid-template-columns: 1fr } .cap .shot { width: 100%; max-height: 360px } .trow { grid-template-columns: 90px 1fr 80px } }
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">어디로그 · 장소 찾기 AI · 화면 캡처 50장, 간판 사진 50장</div>
+  <h1>캡처 한 장 올리면, 가고 싶은 장소가 목록에</h1>
+  <p class="lead">지도앱, 블로그, SNS, 채팅을 캡처해 올리면 AI가 화면 속 장소 이름만 골라 냅니다. 광고, 지역명, 메뉴 이름은 빼고, 장소가 없는 화면에서는 아무것도 내지 않습니다.</p>
+  <div class="stats" id="stats"></div>
+</header>
+
+<section>
+  <h2>이런 화면에서 찾았습니다</h2>
+  <p class="lead">왼쪽은 올린 캡처의 윗부분, 오른쪽은 AI가 낸 장소입니다. 테스트용으로 직접 만든 가짜 앱 화면이라, 실제 서비스 화면이나 개인정보는 없습니다.</p>
+  <div class="caps" id="good"></div>
+  <div class="caps" id="hard"></div>
+</section>
+
+<section>
+  <h2>화면 종류별로</h2>
+  <div class="types" id="types"></div>
+</section>
+
+<section>
+  <h2>놓치거나 잘못 읽은 곳</h2>
+  <p class="lead">87곳 중 7곳을 놓쳤습니다. 대부분 비슷한 글자를 잘못 읽었거나, 해시태그와 잘린 이름을 놓친 경우입니다. 잘못 읽은 이름은 네이버 장소 검색에서 걸러질 수 있지만, 이 평가는 검색 없이 AI가 낸 이름만 셌습니다.</p>
+  <div class="caps" id="miss"></div>
+</section>
+
+<section>
+  <h2>간판 사진: 외부 API와 우리 서버 모델</h2>
+  <p class="lead">여행 중 찍은 간판 사진에서 가게 이름을 찾게 하고, 지금 쓰는 GMS와 우리 H200에 직접 띄운 Qwen3-VL 모델을 같은 조건으로 비교했습니다. 8B 모델은 GMS만큼 맞히면서 7배쯤 빨랐지만, 장소가 없는 사진에 이름을 지어내 기준(12/12)을 넘지 못했습니다. 그래서 지금은 GMS를 씁니다.</p>
+  <div class="tbl"><table id="models"></table></div>
+  <div class="signs" id="signs"></div>
+</section>
+
+<div class="foot" id="foot"></div>
+</div>
+
+<script>
+const D = __DATA__;
+const $ = (id) => document.getElementById(id);
+const C = D.cap;
+const stat = (v, unit, note) => `<div class="stat"><div class="v">${v}<small>${unit}</small></div><div class="note">${note}</div></div>`;
+$("stats").innerHTML =
+  stat(Math.round((C.found / C.expected) * 100), "%", `화면 속 장소 ${C.expected}곳 중 ${C.found}곳을 찾음`) +
+  stat(`${C.neg[0]}/${C.neg[1]}`, "장", "장소 없는 화면에서 아무것도 내지 않음") +
+  stat(0, "곳", "광고 속 가게를 장소로 낸 수") +
+  stat(C.sec.toFixed(1), "초", "캡처 한 장 처리 시간(중앙값)");
+const norm = (s) => s.replace(/\s/g, "");
+const capCard = (c) => {
+  const got = c.got.map((g) => {
+    const ok = c.exp.some((e) => norm(e).includes(norm(g)) || norm(g).includes(norm(e)));
+    return `<div class="pl${ok ? "" : " bad"}"><span class="mk">${ok ? "✓" : "✗"}</span>${g}</div>`;
+  });
+  const missed = c.exp.filter((e) => !c.got.some((g) => norm(e).includes(norm(g)) || norm(g).includes(norm(e))))
+    .map((e) => `<div class="pl miss"><span class="mk">놓침</span>${e}</div>`);
+  const list = got.length || missed.length ? got.concat(missed).join("") : `<div class="pl none">찾은 장소 없음 (정답)</div>`;
+  return `<div class="cap"><div class="shot"><img src="data:image/jpeg;base64,${c.img}" alt="${c.type} 캡처"></div>
+    <div class="info"><div class="ty">${c.type}</div><div class="tt">${c.title}</div><div class="nt">${c.note}</div>
+    <div class="found"><div class="h">AI가 낸 장소</div>${list}</div></div></div>`;
+};
+$("good").innerHTML = D.good.map(capCard).join("");
+$("hard").innerHTML = D.hard.map(capCard).join("");
+$("miss").innerHTML = D.miss.map(capCard).join("");
+$("types").innerHTML = C.by_type.map((t) => `<div class="trow" title="${t.n}장"><span>${t.t}</span>
+  <div class="track"><div class="fill" style="width:${(t.found / t.exp) * 100}%"></div></div><span class="v">${t.found}/${t.exp}곳</span></div>`).join("") +
+  `<div class="trow"><span>장소 없는 화면</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="v">${C.neg[0]}/${C.neg[1]}장 비움</span></div>`;
+$("models").innerHTML = `<tr><th>모델</th><th>어디서</th><th>간판 맞힘</th><th>장소 없는 사진 통과</th><th>한 장 시간</th></tr>` +
+  D.models.map((m) => `<tr class="${m.pick ? "pick" : ""}"><td>${m.m}${m.pick ? " (사용 중)" : ""}</td><td>${m.where}</td><td>${m.pos}</td><td>${m.neg}</td><td>${m.sec}</td></tr>`).join("");
+$("signs").innerHTML = D.signs.map((s) => `<div class="sign"><img src="data:image/jpeg;base64,${s.img}" alt="간판 사진">
+  <div class="body"><div class="ans">${s.exp.length ? "정답: " + s.exp[0] : "정답: 장소 없음"}</div><div class="nt">${s.note}</div>
+  <div class="by">${s.by.map((b) => `<span class="m">${b.m}</span><span class="${b.ok ? "ok" : "no"}">${b.ok ? "✓" : "✗"} ${b.got.length ? b.got.join(", ") : "없음"}</span>`).join("")}</div>
+  <div class="credit">사진: ${s.credit}</div></div></div>`).join("");
+$("foot").innerHTML = `
+  <div><b>캡처 50장</b>지도앱 상세 12, 목록 8, 블로그 8, SNS 6, 채팅 6, 어려운 화면 4(작은 글씨, 다크 모드, 잘림, 광고), 장소 없는 화면 6장입니다. 실제 앱 로고와 이름은 쓰지 않은 가짜 화면입니다. 결과는 2026-11-09 수정 후 재평가 1회차(GMS gpt-5.6-luna)입니다. 2회차는 87곳 중 83곳(95.4%)이었습니다.</div>
+  <div><b>채점</b>정답표는 실행 전에 정했고 Claude가 만들었습니다(사람 검토 아님). 띄어쓰기만 다른 이름은 같은 장소로 봤습니다.</div>
+  <div><b>간판 사진</b>Wikimedia Commons 사진 50장(간판 38장, 장소 없는 사진 12장)입니다. 표는 모델마다 3회 돌린 범위이고, 사진 카드는 1회차 결과입니다. 자체 모델은 H200 GPU 3번에서 vLLM으로 띄웠습니다.</div>`;
+</script>

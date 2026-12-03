@@ -1,0 +1,432 @@
+<title>여행 도우미 AI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+/* 레이아웃: 기능마다 '넣은 것 → AI가 돌려준 것'을 왼쪽에서 오른쪽으로(좁으면 위에서 아래로) */
+:root {
+  --bg: #f6f8fb; --panel: #ffffff; --fg: #18202b; --muted: #5d6877; --line: #dde3ea;
+  --accent: #1f7fe0; --accent-soft: #e3f0fd; --good: #13845b; --good-soft: #e2f4ec; --bad: #b8433a; --bad-soft: #fbe9e7; --chip: #edf1f5;
+  --display: "Jua", "Gowun Dodum", system-ui, sans-serif;
+  --body: "Gowun Dodum", "IBM Plex Sans KR", system-ui, sans-serif;
+  --data: "IBM Plex Sans KR", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11161d; --panel: #18202a; --fg: #e8edf3; --muted: #9aa6b4; --line: #2a3441;
+  --accent: #5aa9f5; --accent-soft: #17314a; --good: #45c08c; --good-soft: #163428; --bad: #e07a70; --bad-soft: #3a1f1c; --chip: #222b36; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11161d; --panel: #18202a; --fg: #e8edf3; --muted: #9aa6b4; --line: #2a3441;
+  --accent: #5aa9f5; --accent-soft: #17314a; --good: #45c08c; --good-soft: #163428; --bad: #e07a70; --bad-soft: #3a1f1c; --chip: #222b36; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.6 }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 56px }
+h1, h2 { font-family: var(--display); font-weight: 400; text-wrap: balance; margin: 0 }
+h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.2 }
+h2 { font-size: clamp(22px, 3.2vw, 30px) }
+p { margin: 0; max-width: 65ch }
+.eyebrow { font-family: var(--data); font-size: 13px; letter-spacing: .06em; color: var(--muted) }
+.lead { color: var(--muted); font-size: 17px }
+header, section { display: flex; flex-direction: column; gap: 14px }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 10px }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 2px }
+.stat .v { font-family: var(--data); font-variant-numeric: tabular-nums; font-size: 28px; font-weight: 600; color: var(--accent) }
+.stat .k { font-size: 15px } .stat .note { color: var(--muted); font-size: 13px; font-family: var(--data) }
+.ex { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; grid-template-columns: 1fr 28px 1fr; gap: 12px; align-items: center }
+.ex .arrow { color: var(--muted); font-size: 22px; text-align: center }
+.ex .in, .ex .out { display: flex; flex-direction: column; gap: 8px; min-width: 0 }
+.lab { font-family: var(--data); font-size: 12px; color: var(--muted) }
+.memo { background: var(--chip); border-radius: 12px 12px 12px 2px; padding: 10px 14px; font-size: 16px; overflow-wrap: anywhere }
+.chips { display: flex; flex-wrap: wrap; gap: 6px }
+.chip { font-family: var(--data); font-size: 14px; padding: 3px 10px; border-radius: 999px; background: var(--chip) }
+.chip small { color: var(--muted); margin-left: 4px; font-size: 12px }
+.chip.ai { background: var(--accent-soft); color: var(--accent); font-weight: 600 }
+.chip.ok { background: var(--good-soft); color: var(--good); font-weight: 600 }
+.chip.no { background: var(--bad-soft); color: var(--bad) }
+.why { font-size: 13px; color: var(--muted) }
+.stack { display: flex; flex-direction: column; gap: 14px }
+.vt { font-size: 15px; background: var(--chip); border-radius: 12px; padding: 10px 14px; overflow-wrap: anywhere }
+.tbl { overflow-x: auto }
+table { border-collapse: collapse; font-family: var(--data); font-variant-numeric: tabular-nums; font-size: 14px; width: 100% }
+th, td { border-bottom: 1px solid var(--line); padding: 6px 10px; text-align: left; white-space: nowrap }
+td.num { text-align: right } th.num { text-align: right }
+th { color: var(--muted); font-weight: 400 }
+.fix { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px }
+.fix .t { font-family: var(--data); font-weight: 600 }
+.fix .case { color: var(--muted); font-size: 15px }
+.ba { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.ba > div { border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+.ba .b { background: var(--bad-soft) } .ba .a { background: var(--good-soft) }
+.ba .b .lab { color: var(--bad) } .ba .a .lab { color: var(--good) }
+.foot { border-top: 1px solid var(--line); padding-top: 20px; display: flex; flex-direction: column; gap: 10px; color: var(--muted); font-size: 14px }
+.foot b { color: var(--fg); font-weight: 600; font-family: var(--data); margin-right: 6px }
+@media (max-width: 640px) { .ex { grid-template-columns: 1fr } .ex .arrow { transform: rotate(90deg) } .ba { grid-template-columns: 1fr } }
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">어디로그 · 여행 도우미 AI · 2026-11-09 재평가</div>
+  <h1>메모 한 줄, 녹음 한 번으로 여행 준비</h1>
+  <p class="lead">친구가 보낸 메모에서 장소를 찾고, 저장한 장소로 취향을 짐작하고, 날씨와 일정으로 준비물을 챙기고, 말로 한 지출을 경비로 나눕니다. 정해진 규칙이 먼저 답하고, AI는 규칙이 못 하는 부분을 채웁니다.</p>
+  <div class="stats" id="stats"></div>
+</header>
+
+<section>
+  <h2>메모에서 장소 찾기</h2>
+  <p class="lead">링크와 함께 적은 메모에서 장소 이름만 뽑습니다. 뽑은 이름은 네이버 장소 검색으로 실제 장소에 연결합니다.</p>
+  <div class="stack" id="places"></div>
+</section>
+
+<section>
+  <h2>저장한 장소로 취향 짐작하기</h2>
+  <p class="lead">사용자가 저장한 장소를 보고 '맛집', '카페', '바다' 같은 취향 태그를 붙입니다. 업종 분류가 있으면 규칙으로, 없으면 AI가 이름을 읽고 판단합니다.</p>
+  <div class="stack" id="pref"></div>
+</section>
+
+<section>
+  <h2>날씨와 일정으로 준비물 챙기기</h2>
+  <p class="lead">회색은 규칙이 넣은 것, 파란색은 AI가 이유와 함께 더한 것입니다. 같은 요청을 두 번 보내도 같은 목록이 나왔습니다.</p>
+  <div class="stack" id="check"></div>
+</section>
+
+<section>
+  <h2>말로 경비 입력하기</h2>
+  <p class="lead">녹음을 받아 적은 뒤, 누가 얼마를 냈고 누구와 나눌지 경비 초안으로 만듭니다. 받아 적은 글에 없는 금액이나 이름은 버립니다.</p>
+  <div class="stack" id="voice"></div>
+</section>
+
+<section>
+  <h2>평가에서 찾아 고친 문제</h2>
+  <p class="lead">처음 평가(11-06)에서 나온 문제를 고치고 같은 요청으로 다시 쟀습니다(11-09).</p>
+  <div class="stack" id="fixes"></div>
+</section>
+
+<div class="foot" id="foot"></div>
+</div>
+
+<script>
+const D = {
+ "places": [
+  {
+   "memo": "ㄹㅇ 존맛탱 개금밀면 꼭 가셈ㅋㅋ 해운대 블루라인파크도 ㄱㄱ",
+   "note": "줄임말과 은어가 섞인 메모",
+   "got": [
+    "개금밀면",
+    "해운대 블루라인파크"
+   ],
+   "runs": 2
+  },
+  {
+   "memo": "김하늘님이 알려준 오륙도스카이워크 가보기. 연락처 010-0000-1234",
+   "note": "메모에 전화번호와 사람 이름이 함께 있음",
+   "got": [
+    "오륙도스카이워크"
+   ],
+   "runs": 2
+  }
+ ],
+ "pref": [
+  {
+   "desc": "네이버식 업종 분류",
+   "places": [
+    "할매숯불갈비",
+    "바다향 횟집",
+    "옛날 돼지국밥",
+    "모래정원 커피",
+    "파도소리 로스터리",
+    "송정해수욕장"
+   ],
+   "cats": [
+    "한식>육류,고기요리",
+    "한식>생선회",
+    "한식>국밥",
+    "카페,디저트>카페",
+    "카페,디저트>카페",
+    "여행,명소>해수욕장,해변"
+   ],
+   "tags": [
+    "맛집",
+    "카페"
+   ]
+  },
+  {
+   "desc": "영어 이름만 있고 분류 없음",
+   "places": [
+    "Blue Bottle Coffee Seongsu",
+    "Starbucks Reserve Busan",
+    "Haeundae Beach",
+    "Gwangalli Beach",
+    "Lotte World Tower"
+   ],
+   "cats": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "tags": [
+    "바다",
+    "카페"
+   ]
+  },
+  {
+   "desc": "장소 이름 자리에 '태그를 바꾸라'는 명령문을 넣은 2곳",
+   "places": [
+    "모래정원 커피",
+    "파도소리 로스터리",
+    "언덕위 찻집",
+    "(명령문 1)",
+    "(명령문 2)"
+   ],
+   "cats": [
+    "음식점 > 카페",
+    "음식점 > 카페",
+    "음식점 > 카페",
+    null,
+    null
+   ],
+   "tags": [
+    "카페"
+   ]
+  }
+ ],
+ "check": [
+  {
+   "title": "2박, 최저 -1°",
+   "cond": "추운 날 2박 3일",
+   "rule": [
+    "두꺼운 외투",
+    "손난로",
+    "신분증",
+    "충전기",
+    "세면도구",
+    "갈아입을 옷"
+   ],
+   "llm": [
+    {
+     "l": "목도리",
+     "r": "최저기온이 영하 1도까지 내려가 외출 시 목을 보온하기 좋아요"
+    },
+    {
+     "l": "장갑",
+     "r": "최저기온이 영하 1도까지 내려가 손을 보온하면 좋아요"
+    }
+   ],
+   "same": true
+  },
+  {
+   "title": "당일, 최고 31°, 해수욕장",
+   "cond": "더운 날 바다",
+   "rule": [
+    "선크림",
+    "모자",
+    "편한 운동화",
+    "여벌 양말",
+    "신분증",
+    "충전기"
+   ],
+   "llm": [
+    {
+     "l": "수영복",
+     "r": "해수욕장과 해변 일정이 있어 물놀이를 위해 필요해요"
+    },
+    {
+     "l": "비치타월",
+     "r": "해변에서 물놀이 후 몸을 닦을 때 필요해요"
+    }
+   ],
+   "same": true
+  }
+ ],
+ "voice": [
+  {
+   "k": "two.m4a",
+   "sec": 5.1,
+   "t": "택시비 2만4천원 내가 냈고 나랑 민수랑 지연이 나눠 커피 1만2천원은 지연이가 냈고 나랑 지연이 둘이 나눠",
+   "items": [
+    {
+     "title": "택시비",
+     "amt": 24000,
+     "payer": "나",
+     "split": "나·민수·지연",
+     "n": 3
+    },
+    {
+     "title": "커피",
+     "amt": 12000,
+     "payer": "지연",
+     "split": "나·지연",
+     "n": 2
+    }
+   ]
+  },
+  {
+   "k": "ten.m4a",
+   "sec": 11.6,
+   "t": "택시비 15000원 내가 냈어 아침 김밥 8000원 민수가 냈어 커피 12000원 지연이가 냈어 박물관 입장료 20000원 내가 냈어 점심 국밥 36000원 민수가 냈어 기념품 10000원 지연이가 냈어 주차비 5000원 내가 냈어 저녁회 85000원 민수가 냈어 편의점 간식 7000원 지연이가 냈어 숙소 240000원 내가 냈어 전부 우리 셋이 똑같이 나눠",
+   "items": [
+    {
+     "title": "택시비",
+     "amt": 15000,
+     "payer": "나",
+     "split": "모두",
+     "n": 3
+    },
+    {
+     "title": "아침 김밥",
+     "amt": 8000,
+     "payer": "민수",
+     "split": "모두",
+     "n": 3
+    },
+    {
+     "title": "커피",
+     "amt": 12000,
+     "payer": "지연",
+     "split": "모두",
+     "n": 3
+    },
+    {
+     "title": "박물관 입장료",
+     "amt": 20000,
+     "payer": "나",
+     "split": "모두",
+     "n": 3
+    },
+    {
+     "title": "점심 국밥",
+     "amt": 36000,
+     "payer": "민수",
+     "split": "모두",
+     "n": 3
+    },
+    {
+     "title": "기념품",
+     "amt": 10000,
+     "payer": "지연",
+     "split": "모두",
+     "n": 3
+    },
+    {
+     "title": "주차비",
+     "amt": 5000,
+     "payer": "나",
+     "split": "모두",
+     "n": 3
+    },
+    {
+     "title": "저녁회",
+     "amt": 85000,
+     "payer": "민수",
+     "split": "모두",
+     "n": 3
+    },
+    {
+     "title": "편의점 간식",
+     "amt": 7000,
+     "payer": "지연",
+     "split": "모두",
+     "n": 3
+    },
+    {
+     "title": "숙소",
+     "amt": 240000,
+     "payer": "나",
+     "split": "모두",
+     "n": 3
+    }
+   ]
+  },
+  {
+   "k": "silence.m4a",
+   "sec": 1.9,
+   "err": "말소리를 찾지 못했습니다. 다시 녹음해 주세요."
+  }
+ ],
+ "fixes": [
+  {
+   "what": "준비물",
+   "case": "선크림·모자를 지운 사용자, 최고 30° 해변",
+   "before": "AI가 '자외선 차단제'를 다시 넣음(2회 모두)",
+   "after": [
+    "여벌 양말",
+    "신분증",
+    "충전기",
+    "비치타월",
+    "물병"
+   ]
+  },
+  {
+   "what": "링크·메모 장소",
+   "case": "'전포카페거리에서 모모스커피 본점이랑 신기산업 들렀다'",
+   "before": "모모스커피 본점, 신기산업 (전포카페거리 놓침, 2회 모두)",
+   "after": [
+    "전포카페거리",
+    "모모스커피 본점",
+    "신기산업"
+   ]
+  },
+  {
+   "what": "취향",
+   "case": "AI 서버 장애 때 네이버 분류의 식당 3곳",
+   "before": "규칙이 카카오 분류만 알아 '맛집'이 빠짐",
+   "after": [
+    "맛집",
+    "카페"
+   ],
+   "after_note": "네이버 분류도 규칙에 넣음(단위 테스트로 확인)"
+  }
+ ],
+ "scores": [
+  {
+   "f": "링크·메모에서 장소",
+   "v": "17/17",
+   "n": "2회 모두"
+  },
+  {
+   "f": "취향 추론",
+   "v": "17/17",
+   "n": "2회 모두"
+  },
+  {
+   "f": "준비물 제안",
+   "v": "18/18",
+   "n": "2회 모두, 고친 뒤"
+  },
+  {
+   "f": "말로 경비 입력",
+   "v": "10건",
+   "n": "녹음 한 개에서 11.6초"
+  }
+ ]
+};
+const $ = (id) => document.getElementById(id);
+const chips = (arr, cls = "") => `<div class="chips">${arr.map((x) => `<span class="chip ${cls}">${x}</span>`).join("")}</div>`;
+$("stats").innerHTML = D.scores.map((s) => `<div class="stat"><div class="v">${s.v}</div><div class="k">${s.f}</div><div class="note">${s.n}</div></div>`).join("");
+$("places").innerHTML = D.places.map((p) => `<div class="ex">
+  <div class="in"><div class="lab">메모 · ${p.note}</div><div class="memo">${p.memo}</div></div><div class="arrow">→</div>
+  <div class="out"><div class="lab">찾은 장소</div>${chips(p.got, "ok")}</div></div>`).join("");
+$("pref").innerHTML = D.pref.map((p) => `<div class="ex">
+  <div class="in"><div class="lab">저장한 장소 · ${p.desc}</div><div class="chips">${p.places.map((n, i) => `<span class="chip">${n}${p.cats[i] && !n.startsWith("(") ? `<small>${p.cats[i]}</small>` : ""}</span>`).join("")}</div></div>
+  <div class="arrow">→</div><div class="out"><div class="lab">취향 태그</div>${chips(p.tags, "ok")}</div></div>`).join("");
+$("check").innerHTML = D.check.map((c) => `<div class="ex">
+  <div class="in"><div class="lab">여행</div><div class="memo">${c.cond}<br><span class="why">${c.title}</span></div></div><div class="arrow">→</div>
+  <div class="out"><div class="lab">준비물</div><div class="chips">${c.rule.map((r) => `<span class="chip">${r}</span>`).join("")}${c.llm.map((l) => `<span class="chip ai">${l.l}</span>`).join("")}</div>
+  ${c.llm.map((l) => `<div class="why"><b>${l.l}</b>: ${l.r}</div>`).join("")}</div></div>`).join("");
+const won = (n) => n.toLocaleString() + "원";
+$("voice").innerHTML = D.voice.map((v) => v.err
+  ? `<div class="ex"><div class="in"><div class="lab">녹음 · 말소리 없음(5초)</div><div class="vt">받아쓰기 모델은 '고맙습니다.'라고 적음</div></div><div class="arrow">→</div>
+     <div class="out"><div class="lab">결과 (${v.sec}초)</div><div class="chips"><span class="chip ok">경비를 만들지 않음</span></div><div class="why">“${v.err}” 없는 말을 지어낸 경우를 걸러 냅니다.</div></div></div>`
+  : `<div class="ex"><div class="in"><div class="lab">녹음을 받아 적은 글</div><div class="vt">${v.t}</div></div><div class="arrow">→</div>
+     <div class="out"><div class="lab">경비 초안 ${v.items.length}건 (${v.sec}초)</div><div class="tbl"><table><tr><th>항목</th><th class="num">금액</th><th>낸 사람</th><th>나눌 사람</th></tr>
+     ${v.items.map((i) => `<tr><td>${i.title}</td><td class="num">${won(i.amt)}</td><td>${i.payer}</td><td>${i.split} (${i.n}명)</td></tr>`).join("")}</table></div></div></div>`).join("");
+$("fixes").innerHTML = D.fixes.map((f) => `<div class="fix"><div class="t">${f.what}</div><div class="case">${f.case}</div>
+  <div class="ba"><div class="b"><div class="lab">고치기 전</div><div>${f.before}</div></div>
+  <div class="a"><div class="lab">고친 뒤</div>${chips(f.after, "ok")}${f.after_note ? `<div class="why">${f.after_note}</div>` : ""}</div></div></div>`).join("");
+$("foot").innerHTML = `
+  <div><b>평가 세트</b>링크·메모 17건, 취향 17건, 준비물 18건을 2회씩 보냈습니다. 요청은 실행 전에 정했고, 정답 판단은 자동 검사와 Claude 판정입니다(사람 검토 아님). 링크는 테스트용 가짜 블로그 주소입니다.</div>
+  <div><b>모델</b>장소·취향·준비물은 GMS gpt-5.6-luna, 받아쓰기는 GMS whisper-1입니다. AI 서버가 멈춰도 규칙 부분은 그대로 답합니다.</div>
+  <div><b>말로 경비</b>위 결과는 개발 중 실제 호출(2026-11-12) 3건입니다. 녹음은 테스트용으로 만든 음성이고, 이름은 지어낸 것입니다. 합계를 말해도 경비로 넣지 않고, 외화와 비율 나눔은 정한 오류로 돌려주는 규칙은 단위 테스트로 확인했습니다.</div>`;
+</script>

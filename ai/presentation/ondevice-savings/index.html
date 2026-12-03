@@ -1,0 +1,198 @@
+<title>폰 AI 절감 효과</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+/* 레이아웃: 한 열 보고서. 위에 결론 숫자, 아래로 장면별 막대 비교 → 서버 비용 → 가정과 출처 */
+:root {
+  --bg: #F6F8FB; --surface: #FFFFFF; --fg: #172033; --sub: #4A5260; --line: #DDE3EC;
+  --phone: #2A72E5; --server: #9AA5B4; --server-strong: #6B7686; --tint: #EAF2FD;
+  --font: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121826; --surface: #1B2334; --fg: #EEF2F8; --sub: #AEB8C8; --line: #2C3850;
+  --phone: #6FB0FF; --server: #5E6B80; --server-strong: #8A97AC; --tint: #1E2C46; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121826; --surface: #1B2334; --fg: #EEF2F8; --sub: #AEB8C8; --line: #2C3850;
+  --phone: #6FB0FF; --server: #5E6B80; --server-strong: #8A97AC; --tint: #1E2C46; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+main { max-width: 880px; margin: 0 auto; padding-block: 40px 64px; display: flex; flex-direction: column; gap: 40px }
+h1 { font-size: clamp(28px, 5vw, 40px); font-weight: 800; line-height: 1.25; margin: 0; text-wrap: balance; letter-spacing: -0.5px }
+h2 { font-size: 22px; font-weight: 800; margin: 0; text-wrap: balance }
+p { margin: 0 }
+.sub { color: var(--sub) }
+.eyebrow { font-size: 13px; font-weight: 700; letter-spacing: 1px; color: var(--phone) }
+.num { font-variant-numeric: tabular-nums }
+header { display: flex; flex-direction: column; gap: 12px }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; min-width: 0 }
+.kpi b { font-size: 30px; font-weight: 800; color: var(--phone); line-height: 1.2 }
+.kpi span { font-size: 14px; color: var(--sub) }
+section { display: flex; flex-direction: column; gap: 16px }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 18px }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--sub) }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px }
+.chart { display: flex; flex-direction: column; gap: 12px }
+.chart h3 { font-size: 15px; font-weight: 700; margin: 0 }
+.row { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center }
+.row .label { font-size: 14px; color: var(--sub); min-width: 0 }
+.track { display: flex; align-items: center; gap: 8px; min-width: 0 }
+.bar { height: 26px; border-radius: 0 6px 6px 0; display: flex; overflow: hidden; flex: none }
+.bar > div { height: 100% }
+.seg-up { background: var(--server) }
+.seg-run { background: var(--server-strong) }
+.seg-phone { background: var(--phone) }
+.track .v { font-size: 14px; font-weight: 700; white-space: nowrap }
+.zero { width: 3px; height: 26px; background: var(--phone); border-radius: 2px; flex: none }
+table { width: 100%; border-collapse: collapse; font-size: 14px }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top }
+th { font-weight: 700; color: var(--sub); font-size: 13px }
+td.r, th.r { text-align: right }
+.tablewrap { overflow-x: auto }
+.note { background: var(--tint); border-radius: 12px; padding: 14px 16px; font-size: 14px }
+ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px }
+a { color: var(--phone) }
+.small { font-size: 13px; color: var(--sub) }
+@media (max-width: 520px) { .row { grid-template-columns: 1fr; gap: 4px } }
+</style>
+
+<main>
+  <header>
+    <p class="eyebrow">어디로그 · 사진 정리 AI</p>
+    <h1>폰에서 정리하면 무엇을 아끼나</h1>
+    <p class="sub">여행 사진을 서버 AI로 정리할 때와 폰 안 AI로 정리할 때를 같은 사진 수로 비교했다. 폰 숫자는 2026-11-16 Galaxy S10 5G(2019년 폰) 실측, 서버 숫자는 평가 보고서와 공개 자료를 쓴 계산이다.</p>
+  </header>
+
+  <div class="kpis">
+    <div class="kpi"><b class="num">0MB</b><span>정리하려고 보내는 데이터 (서버 방식: 여행 400장에 약 944MB)</span></div>
+    <div class="kpi"><b class="num">약 2분</b><span>여행 400장 정리 (서버 방식 LTE: 약 4분 11초)</span></div>
+    <div class="kpi"><b class="num">−87.5%</b><span>서버로 올리는 양 (400장 전부 → 고른 50장만)</span></div>
+    <div class="kpi"><b class="num">0장</b><span>분석하려고 폰 밖으로 나가는 사진</span></div>
+  </div>
+
+  <section>
+    <h2>여행 하나(사진 400장)를 정리하는 시간</h2>
+    <div class="panel">
+      <div class="legend">
+        <span><i style="background:var(--server)"></i>서버로 올리는 시간</span>
+        <span><i style="background:var(--server-strong)"></i>서버 AI 처리</span>
+        <span><i style="background:var(--phone)"></i>폰 AI 처리</span>
+      </div>
+      <div class="chart" id="chart400"></div>
+      <p class="small">막대 길이는 같은 눈금이다. 서버 방식은 사진을 다 올린 뒤에야 정리가 시작된다. 폰 방식은 인터넷 없이 바로 시작한다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>사진 50장 한 번 (서비스 요청 한 건 기준)</h2>
+    <div class="panel">
+      <div class="chart" id="chart50"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>장면별 숫자</h2>
+    <div class="panel tablewrap">
+      <table>
+        <thead><tr><th>항목</th><th class="r">서버 AI · LTE</th><th class="r">서버 AI · 5G</th><th class="r">폰 AI</th></tr></thead>
+        <tbody class="num">
+          <tr><td>50장 올리는 데이터</td><td class="r">118MB</td><td class="r">118MB</td><td class="r">0MB</td></tr>
+          <tr><td>50장 올리는 시간</td><td class="r">23.7초</td><td class="r">14.7초</td><td class="r">없음</td></tr>
+          <tr><td>50장 AI 처리</td><td class="r">7.6초</td><td class="r">7.6초</td><td class="r">15초</td></tr>
+          <tr><td><b>50장 합계</b></td><td class="r"><b>31.3초</b></td><td class="r"><b>22.3초</b></td><td class="r"><b>15초</b></td></tr>
+          <tr><td>400장 올리는 데이터</td><td class="r">944MB</td><td class="r">944MB</td><td class="r">0MB</td></tr>
+          <tr><td>400장 올리는 시간</td><td class="r">3분 10초</td><td class="r">1분 58초</td><td class="r">없음</td></tr>
+          <tr><td>400장 AI 처리</td><td class="r">1분 1초</td><td class="r">1분 1초</td><td class="r">2분</td></tr>
+          <tr><td><b>400장 합계</b></td><td class="r"><b>4분 11초</b></td><td class="r"><b>2분 59초</b></td><td class="r"><b>2분</b></td></tr>
+          <tr><td>와이파이·데이터 없을 때</td><td class="r">정리 불가</td><td class="r">정리 불가</td><td class="r">그대로 됨 (실측)</td></tr>
+          <tr><td>정리 뒤 고른 50장 올리기</td><td class="r">이미 다 올림</td><td class="r">이미 다 올림</td><td class="r">118MB</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">폰 AI 처리는 장당 0.30초 실측(409장 124초)으로 계산했다. 한 번 정리한 사진은 다시 계산하지 않아 다음부터는 0.1초에 뜬다.</p>
+  </section>
+
+  <section>
+    <h2>서버 비용</h2>
+    <div class="panel">
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>항목</th><th class="r">값</th><th>계산</th></tr></thead>
+          <tbody class="num">
+            <tr><td>운영 서버</td><td class="r">$0.308/시간</td><td>EC2 c6g.2xlarge(8 vCPU) 서울 온디맨드. DB·백엔드·AI가 한 대를 같이 쓴다</td></tr>
+            <tr><td>사진 1장 AI 처리</td><td class="r">약 0.15초</td><td>50장 7.6초 ÷ 50, CPU 스레드 4개(서버의 절반)</td></tr>
+            <tr><td>사진 1장 서버 비용</td><td class="r">약 $0.0000065</td><td>0.15초 × vCPU 4개 × ($0.308 ÷ 8 ÷ 3,600초)</td></tr>
+            <tr><td>사용자 1,000명 × 400장</td><td class="r">약 $2.6</td><td>40만 장 × 장당 비용</td></tr>
+            <tr><td>그동안 서버 CPU 절반을 쓰는 시간</td><td class="r">약 16.9시간</td><td>40만 장 × 0.15초</td></tr>
+            <tr><td>폰 AI의 서버 비용</td><td class="r">$0</td><td>분석은 폰에서. 서버는 고른 사진 저장과 결과 기록만</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">
+        서버 계산 비용 자체는 작다. 아끼는 것은 돈보다 <b>서버 자리</b>다. 여행이 끝나는 저녁·주말에 사진 요청이 몰리면 한 대짜리 서버에서 DB·백엔드와 CPU를 나눠 쓰며 줄을 선다. 폰 AI는 사용자가 늘어도 서버 일이 늘지 않는다.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>폰 AI가 더 쓰는 것</h2>
+    <div class="panel">
+      <ul>
+        <li>모델 파일 약 200MB를 처음 한 번 받는다. 모바일 데이터면 받기 전에 묻는다.</li>
+        <li>설치 파일이 약 25MB 커진다(사진실험 앱 93.7MB, 같은 dev 기준 기본 앱 68.5MB).</li>
+        <li>정리하는 2분 동안 폰 CPU와 배터리를 쓴다. 배터리 소모는 아직 재지 않았다.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>가정과 출처</h2>
+    <div class="panel">
+      <ul class="small">
+        <li>사진 크기: 원본 50장(긴 변 4,000px) ≈ 118MB, 장당 약 2.36MB. 출처: <code>ai/docs/reports/photo-classification-eval.md</code></li>
+        <li>서버 AI 처리: 50장 한 요청 중앙값 7.6초. 노트북 CPU(Core Ultra 9 185H, 스레드 4) 측정이며 운영 서버(c6g)에서는 재지 않았다. 같은 보고서 §6.4·§14</li>
+        <li>LTE 업로드 평균 39.76Mbps(과기정통부 2021년 통신서비스 품질평가), 5G 업로드 평균 64.16Mbps(2020년 상반기 5G 품질평가). 바닷가·관광지처럼 붐비는 곳은 더 느릴 수 있다. <a href="https://newstomato.com/ReadNews.aspx?no=988323" target="_blank" rel="noopener">5G 품질평가 보도</a>, <a href="https://www.fnnews.com/news/202008051812520498" target="_blank" rel="noopener">LTE 품질평가 보도</a></li>
+        <li>EC2 c6g.2xlarge 서울 온디맨드 $0.308/시간. 제3자 가격 집계 사이트 기준이라 AWS 요금표로 다시 확인할 것. <a href="https://aws-pricing.com/c6g.2xlarge.html" target="_blank" rel="noopener">aws-pricing.com</a>, <a href="https://www.devzero.io/instances/aws/c6g.2xlarge" target="_blank" rel="noopener">DevZero</a></li>
+        <li>폰 AI: 2026-11-16 Galaxy S10 5G(안드로이드 12) 실측. 409장 124초(장당 0.30초), 검색어 0.14~0.38초, 비행기 모드에서 분류·검색 확인. 출처: <code>ai/docs/reports/ondevice-photo-ai.md</code></li>
+        <li>"고른 50장"은 예시다. 실제로 몇 장을 고르는지는 사용자마다 다르다.</li>
+        <li>S3 저장 비용은 올리는 양에 비례하지만 서울 단가를 확인하지 못해 원화로 계산하지 않았다.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  // 같은 눈금으로 그린다. 값은 초
+  function draw(id, rows, max) {
+    var el = document.getElementById(id);
+    rows.forEach(function (r) {
+      var row = document.createElement('div'); row.className = 'row';
+      var label = document.createElement('div'); label.className = 'label'; label.textContent = r.label;
+      var track = document.createElement('div'); track.className = 'track';
+      var total = r.parts.reduce(function (s, p) { return s + p[1]; }, 0);
+      var bar = document.createElement('div'); bar.className = 'bar';
+      bar.style.width = (total / max * 78) + '%';
+      r.parts.forEach(function (p) {
+        var seg = document.createElement('div'); seg.className = p[0];
+        seg.style.width = (p[1] / total * 100) + '%'; bar.appendChild(seg);
+      });
+      var v = document.createElement('span'); v.className = 'v num'; v.textContent = r.text;
+      track.appendChild(bar); track.appendChild(v);
+      row.appendChild(label); row.appendChild(track); el.appendChild(row);
+    });
+  }
+  draw('chart400', [
+    { label: '서버 AI · LTE', parts: [['seg-up', 190], ['seg-run', 61]], text: '4분 11초' },
+    { label: '서버 AI · 5G', parts: [['seg-up', 118], ['seg-run', 61]], text: '2분 59초' },
+    { label: '폰 AI (인터넷 없이)', parts: [['seg-phone', 120]], text: '2분' }
+  ], 251);
+  draw('chart50', [
+    { label: '서버 AI · LTE', parts: [['seg-up', 23.7], ['seg-run', 7.6]], text: '31.3초 · 118MB' },
+    { label: '서버 AI · 5G', parts: [['seg-up', 14.7], ['seg-run', 7.6]], text: '22.3초 · 118MB' },
+    { label: '폰 AI (인터넷 없이)', parts: [['seg-phone', 15]], text: '15초 · 0MB' }
+  ], 31.3);
+})();
+</script>
